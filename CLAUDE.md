@@ -1,0 +1,199 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code when working with this repository.
+
+## Project Overview
+
+Jasper: a self-hosted IMAP server for home experimentation. Uses Apache JAMES 3.9.1 *libraries*
+(not the JAMES server distribution), wired by hand instead of with Guice, and runs inside
+Jetty 12 (EE11) + Curacao 8.1.0.
+Java 25 (to build and to run), single fat JAR, with a Vue 3 + Vite front end built into it.
+
+## Build & Run Commands
+
+```bash
+mvn package                       # → dist/jasper-0.1-runnable.jar (runs tests, checkstyle, PMD, Vite build)
+mvn test                          # end-to-end tests boot the full stack on ephemeral ports
+mvn test -Dskip.installnodenpm -Dskip.npm   # backend only, no front end build
+cd src/main/webapp && PATH="$PWD/node:$PATH" npm run dev   # Vite dev server (HMR) on :5173
+tools/generate-self-signed-cert.sh # self-signed TLS keystore in certs/
+java -cp dist/jasper-0.1-runnable.jar tools/HashPassword.java   # bcrypt hash for jasper.users
+java -Dconfig.file=~/jasper-dev.conf -jar dist/jasper-0.1-runnable.jar
+```
+
+With the dev server running, start Jasper with `-Djasper.vite.dev-server=http://localhost:5173` and
+the pages load from it with hot module replacement.
+
+## Architecture
+
+- `Application` builds Jetty with curacao-jetty12-server's `CuracaoJettyServer.Builder`; Curacao
+  then builds every `@Component` under the `jasper` boot-package.
+  `JasperFreeMarkerConfig` reads the webapp base resource from the
+  `CuracaoJettyServer.BASE_RESOURCE_CONTEXT_ATTRIBUTE` context attribute. The JAMES IMAP server is one of those components, so
+  it starts/stops with the Servlet context (`CuracaoComponent.initialize()` / `destroy()`).
+- `components/mailbox/InMemoryMailboxBackend` hand-wires the JAMES mailbox store (mappers,
+  event bus, rights, quotas, search). `MailboxBackend` is the seam for a persistent backend.
+- `components/imap/JamesImapServer` assembles Netty `IMAPServer` = decoder + processor chain
+  + encoder, translating HOCON config into the Commons Configuration keys JAMES expects. It
+  runs one `IMAPServer` per listener: plain text + STARTTLS, and implicit TLS (IMAPS) when TLS
+  is enabled. `JasperImapConfig` validates TLS config at startup.
+- JAMES's processor chain is wrapped by `OverridingImapProcessor`, which routes `LIST` to
+  `SpecialUseListProcessor` so special-use attributes (from the config driven
+  `SpecialUseMailboxTyper`) appear even in a plain LIST.
+- `components/smtp/JamesSmtpServer` is mail submission (SMTP), one `SmtpSubmissionServer` per
+  listener like IMAP: plain text + STARTTLS, and implicit TLS when TLS is enabled.
+  `SmtpSubmissionServer` extends the same JAMES base class as `IMAPServer`
+  (`AbstractConfigurableAsyncServer`) and runs the handler chain from the small `protocols-smtp`
+  library, not JAMES's `SMTPServer`. `SubmissionAuthHook` requires `AUTH` as a Jasper user;
+  `LocalDeliveryHook` hands the message to `MailDelivery` for recipients who are users
+  (`smtp/LocalAddresses` maps addresses to users), to each registered `components/agent/Agent`
+  it is addressed to (the agent's name at a local domain), and discards it for everyone else.
+  Nothing is relayed. Agents are built in, not users: `components/agent/AgentRegistry` lists
+  them (a new agent is one `Agent` implementation added to the list in its constructor), gives
+  them to the hook, and reserves each name alone and at every local domain (a configured user
+  with one fails startup; `UserAccountManager` refuses to create one). An agent runs on the SMTP
+  thread, only after the message was accepted, and is given the user the client logged in as:
+  an agent decides who sent a message from that, never from `From`, which the client writes and
+  Jasper doesn't check. What it throws is logged. `JasperAgent` (`jasper@`) answers with a hello
+  in the logged-in user's INBOX, composed by `MessageComposer`, and follows RFC 3834
+  (`Auto-Submitted`) so it doesn't loop with an auto-responder that does too. TLS, hello name,
+  connection limits and `require-ssl` come from `jasper.imap`, through
+  `imap/JamesListenerConfiguration`.
+- `components/users/InMemoryUserRepository` is the JAMES `Authenticator`/`Authorizator`
+  (bcrypt users loaded from `jasper.users`, held in memory, mutable).
+  `UserAccountManager` is the service layer on top: account changes plus their side effects
+  (folder provisioning, quotas pushed into JAMES, disconnecting IMAP sessions, deleting mail).
+- `controllers/api/v1` is the JSON HTTP API, in two parts.
+  - Open, for integrations on localhost: `Status`, `Mailboxes` (list, append a raw message),
+    `Messages` (`POST /api/v1/messages`, a JSON-described message), `Tls` (reload), and `Profiles`
+    (`/users/{username}/mobileconfig`). None of it checks the `Host` header, so DNS rebinding
+    reaches it; the admin API is protected from that by its login, which a browser keeps per
+    host name. `components/delivery/MessageComposer` builds the MIME message with mime4j (and
+    stamps `X-Mailer`); `components/delivery/MailDelivery` appends it to each target's mailbox.
+    Every delivery, by any path, goes through `MailDelivery.deliver`, which prepends an
+    `X-Jasper-Delivered: by <hello-name> (Jasper <version>, build <hash>); <date>` trace header
+    (it needs `ImapConfig` for the hello name). The version string is `util/JasperVersion`; SMTP's
+    `Received:` header carries it too (`SmtpSubmissionServer.getSoftwareName`), but not the SMTP
+    greeting, which anyone can read before logging in.
+  - `/api/v1/admin/**`, for Remote Manager, behind an administrator's username and password
+    (HTTP Basic, below): `Dashboard` (GET, one route per page, serving that page's
+    `components/views/View` record, built by `components/views/Views` with sizes and times
+    already formatted; `users` also lists the agents, and each user's `address`, the username or
+    the username at `AgentRegistry.homeDomain`; `diagnostics` adds JVM internals and every metric
+    in `metrics/JasperMetrics`, the registry JAMES records its command timers in), and `Accounts`
+    (create, update, quota, disconnect, delete, all through `UserAccountManager`; and a
+    test message, written by `JasperAgent.sendTestMessage` from `jasper@` the first local domain),
+    and `Utilities` (`DELETE /api/v1/admin/messages`: every message of every user, through
+    `UserAccountManager.clearAllMail`, which flags and expunges so quotas and clients follow).
+  JSON request bodies are bound by a `@Mapper` per request type (`mappers/request/api`), which
+  never hands a controller a null body. A username in an admin path arrives percent-encoded:
+  `util/PathSegments.decode`. Everything a controller throws is rendered as a JSON error by
+  `mappers/response/exceptions/ExceptionResponseMapper`.
+- Remote Manager's page (`controllers/Index`) and the admin API are behind HTTP Basic
+  authentication, in the pattern of Curacao's `BasicAuthExampleController`: each route takes the
+  `HttpRequest` and `HttpResponse` and does its work in the `authorized(User admin)` of a
+  `controllers/AbstractBasicAuthClosure`, whose `execute()` either runs it or answers 401 with a
+  `WWW-Authenticate` challenge (which is what makes a browser prompt). Admin API routes use
+  `AbstractAdminApiController.AbstractAdminApiClosure`, whose 401 is a JSON error; `Index`'s is a
+  line of text. Both share one realm, so a browser let in to the page sends the same login with
+  the page's API requests. `/static/*` (Jetty's servlet, not Curacao) is served to anyone. There
+  are no sessions, cookies, login or logout routes. `components/admin/AdminAuthenticator` checks
+  the header on every request: an enabled admin, with that password. A bcrypt check takes about
+  200 ms, so it remembers a login that passed (a keyed digest of the username and password, next
+  to the password hash they matched) and compares later requests with that, for as long as the
+  user's hash is still that one. A new admin route must use the closure: nothing else guards it
+  (`AdminApiEndToEndTest.everyRouteUnderAdminIsBehindTheLogin` finds the routes by reflection and
+  fails for one that answers without a login).
+- **Front end** ("Remote Manager"): `controllers/Index` renders `templates/index.ftl` (FreeMarker,
+  through `JasperFreeMarkerContent.newHtmlBuilder`, the one use of curacao-freemarker left) for
+  every GET outside `/api/` and `/static/`, to administrators only; the Vue app
+  (`src/main/webapp`: `package.json`, `vite.config.js` and the sources in `vue/`, next to `static/` and `templates/`; Vite 8 + Vue 3 +
+  vue-router, no other dependencies) mounts on `#app` and reads the context path, build and server
+  name from its data attributes. Routes (`vue/main.js`): `/` (server), `/users`, `/new-user`,
+  `/users/:username` (tabs by `?tab=`), `/utilities`, `/diagnostics`, and a not-found catch-all. There is no login page and
+  the app doesn't know who is logged in: the browser raises its own prompt when the index page
+  is asked for, so the app only loads for an administrator. It sees a 401 from the API only if
+  the login stops being valid while it is open and the new prompt is cancelled ("reload the page
+  to log in"). The server and users pages load
+  their record through `poll.js` every 10 s (paused while the tab is hidden, stopped by a 404 or
+  401); the user page polls too, but its forms keep their own copy of what they edit, refilled
+  only after a save. `vue/notice.js` is the one-line confirmation under the header. Links that
+  leave the app (profiles, raw JSON) are plain `<a>`s built in `api.js`.
+  `components/vite/ViteManifest` implements Vite's backend integration: it reads
+  `static/app/manifest.json` for the hashed bundles, or, with `jasper.vite.dev-server` set, points
+  the page at the Vite dev server. `vite.config.js`'s `base` and `outDir` must match
+  `ViteManifest`'s `APP_DIR`. The frontend-maven-plugin installs Node into `src/main/webapp/node`
+  (the system Node is never used) and runs `npm ci --ignore-scripts` and `npm run build`; its
+  `npm ci` needs `package-lock.json` committed. Only `static/` and `templates/` go into the jar
+  (`copy-resources` in the POM), never the sources, `node` or `node_modules`.
+- `components/profile/MobileConfig` generates a user's Apple configuration profile as XML;
+  `Profiles` serves it as a `MobileConfigEntity`, on the open API and again under
+  `/api/v1/admin` (the route Remote Manager links to, so a proxy needn't pass the open API). It
+  names the server by `jasper.imap.hello-name`, and carries the server's certificate when
+  `components/profile/ServerCertificate` finds a self-signed one in the configured chain.
+
+## Gotchas
+
+- FreeMarker is configured for HTML output with auto-escaping, and at compatibility level 2.3.34
+  so Java record components work as properties (`${vite.styles}`). That record support lives
+  in FreeMarker's `META-INF/versions/16` classes, so the shaded JAR's manifest must say
+  `Multi-Release: true` (it does); without it a page using a record renders as an empty 200.
+- The index page is minified by curacao-freemarker's `HtmlMinifier`, which *removes* line breaks
+  and the whitespace around them, so keep each sentence on one template line. Never inline
+  `<script>` in `index.ftl`: `HtmlCompressor` runs it through an ES3-era compressor that rejects
+  modern syntax.
+- Usernames are stored as JAMES spells them, lower case (`User`'s constructor), so one account
+  has one spelling in config, sessions, URLs and comparisons. Parse a username from outside
+  with `util/Usernames.parse`: `Username.of` throws for names such as `a@b@c`.
+- App routes must not collide with username routes: the create page is `/new-user`,
+  not `/users/new` (a user could be named "new").
+- No CSRF tokens or security headers by design; a reverse proxy in front provides headers.
+  Instead, every POST route checks its `Content-Type` (`AbstractApiController.requireJson` /
+  `requireContentType`): a page on another site can only post forms and plain text without the
+  browser asking first, and PUT and DELETE are always asked about. A browser sends an
+  administrator's login with a request another site makes, so on the admin API this check is
+  all that stops such a request. A new POST route needs the check; a new state-changing route should not be a GET. `POST /api/v1/tls/reload` is the one
+  POST without it (no body, harmless to forge).
+- curacao-jetty12-server needs a base resource: `src/main/webapp` from the source tree, or
+  `webapp/` on the classpath in the fat JAR; don't delete `src/main/webapp`. Static files
+  (`src/main/webapp/static`, including Vite's `static/app`) are served by Jetty 12's
+  `ResourceServlet` at `/static/*` with `pathInfoOnly=false`; without that every file resolves
+  one directory too high. Vite's file names carry a content hash, so a new build is fetched at
+  once despite the one-hour cache header.
+- JAMES 3.9.1 runs on Netty 4.1, which on Java 25 warns about `sun.misc.Unsafe` at startup
+  unless the JVM is started with `--sun-misc-unsafe-memory-access=allow`. It works either way.
+  Don't bump Netty to 4.2: JAMES is built against 4.1.
+- An SMTP login is re-checked at every `MAIL FROM` (`SubmissionAuthHook`: the user still exists,
+  is enabled, and has the password hash they logged in with), since there is no way to close a
+  user's SMTP connections from outside as `JamesImapServer.disconnect` does for IMAP.
+- The SMTP size limit is enforced by JAMES's `MailSizeEsmtpExtension`, which is registered
+  before our hooks and answers 552; `LocalDeliveryHook` also declines a message JAMES marked
+  failed, so a truncated one can never be delivered if that order changed.
+- Curacao injects through the one constructor annotated `@Injectable`; a component without one
+  needs a public no-argument constructor, or startup fails (as it does for two `@Injectable`s).
+- Curacao picks the most specific of an app's `@Mapper`s for a type, and an app's mapper always
+  beats Curacao's built-in ones. There is one `ExceptionResponseMapper` for `Exception` that
+  special-cases `ApiException`.
+- Curacao reads its configuration, and scans the boot package, once per JVM, so tests that boot
+  the stack with their own config need a fresh JVM per test class (surefire `reuseForks=false`).
+- Each JAMES listener needs a unique `jmxName` (it registers a JMX MBean under it).
+- JAMES registers a server as a JMX MBean in `init()`, which only works for a class with a
+  matching `<ClassName>MBean` interface (as `IMAPServer` has). `SmtpSubmissionServer` overrides
+  `registerMBean()` / `unregisterMBean()` to skip registration instead.
+- With `require-ssl`, JAMES's SMTP `AUTH` handler stops announcing AUTH before TLS but still
+  accepts one sent anyway; `SubmissionAuthHook` is what refuses it. For `AUTH LOGIN`, and `AUTH
+  PLAIN` without an initial response, JAMES prompts for and reads the password before the hook
+  runs, so the refusal comes after a client that ignored the missing announcement has sent it.
+- BouncyCastle (`bcprov`/`bcpkix`/`bcutil`) is pinned to one version in the pom; mixed
+  versions break PEM key loading at runtime.
+- `MailboxManager.list(session)` returns *all* mailboxes in the store; use
+  `MailboxQuery.privateMailboxesBuilder(session)` for a user's own mailboxes.
+- Find JAMES wiring examples in the JAMES repo's tests (e.g. `IMAPServerTest`,
+  `InMemoryIntegrationResources`) at tag `james-project-3.9.1`.
+
+## Code Style
+
+Checkstyle (`build/checkstyle/config.xml`) and PMD (`build/pmd/ruleset.xml`)
+run in `mvn package`, compiler warnings are errors. Notably: `final` params/locals, member
+fields end in `_`, non-exception classes are `final`, method/record parameters start on a new
+line, license header on every `.java` file.

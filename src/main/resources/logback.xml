@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.out</target>
+        <encoder>
+            <pattern>%green(%date{"yyyy-MM-dd'T'HH:mm:ss,SSSXXX", UTC}) %highlight(%level) %yellow([%thread]) %cyan(%logger{1}:%line) - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="org.reflections" additivity="false" level="ERROR">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="curacao" additivity="false" level="WARN">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="curacao.handlers.ReturnTypeMapperCallbackHandler" additivity="false" level="ERROR">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="curacao.handlers.AbstractFutureCallbackHandler" additivity="false" level="ERROR">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+
+    <!-- JAMES logs every connection, command, and protocol error under these. Set
+         org.apache.james.imapserver to DEBUG to watch IMAP sessions in detail. -->
+    <!-- JAMES's audit trail: a line for every login, APPEND, FETCH of a whole message and MOVE,
+         all at INFO, which drowns everything else. Its failed logins go with it. -->
+    <logger name="org.apache.james.util.AuditTrail" additivity="false" level="WARN">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+    <logger name="org.apache.james" additivity="false" level="INFO">
+        <appender-ref ref="STDOUT"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="STDOUT"/>
+    </root>
+
+</configuration>

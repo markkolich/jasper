@@ -1,0 +1,63 @@
+# An example systemd unit for Jasper, with Jasper under /opt/jasper, running as its own
+# unprivileged user, jasper, not root:
+#
+#   sudo adduser --system --group --no-create-home --home /nonexistent jasper
+#   scp dist/jasper-0.1-runnable.jar foobar:/opt/jasper/      # once: ln -s it as latest.jar
+#   /opt/jasper/jasper.conf                                   # from tools/jasper.conf.example,
+#                                                             # root:jasper, mode 0640
+#   /opt/jasper/certs/jasper.p12                              # the TLS keystore (see the example
+#                                                             # config), root:jasper, mode 0640
+#   /etc/systemd/system/jasper.service                        # this file
+#
+# Everything under /opt/jasper stays owned by root: Jasper only reads it, so even a compromised
+# Jasper can't replace its own JAR or JDK, or rewrite its config.
+#
+# Jasper needs TCP 143 and 993 (IMAP) and 587 and 465 (mail submission) to itself, and the two
+# its config opens to other machines let through the firewall. To install:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now jasper
+#
+# Mail and the changes made in Remote Manager are held in memory, so stopping Jasper loses them:
+# every restart, and every deploy, starts again from the users in jasper.conf with empty
+# mailboxes. To deploy a new build, scp the JAR over the old one and: sudo systemctl restart jasper
+#
+# A new certificate needs no restart. Replace the keystore, then:
+#   curl -X POST http://127.0.0.1:8085/jasper/api/v1/tls/reload
+#
+# One thing "systemctl status" can't show: a mistake in jasper.conf leaves Jasper running but
+# answering every page with a 503, with no mail listeners. After a start, look at the log:
+#   journalctl -u jasper -e
+[Unit]
+Description=Jasper Mail Server
+After=network.target
+
+[Service]
+User=jasper
+Group=jasper
+# The mail ports are privileged: Jasper gets that one capability, nothing else of root's. (With
+# every listener above 1024 in jasper.conf, leave AmbientCapabilities out and empty the other.)
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+# Everything is read-only to Jasper but its own /tmp, where Jetty and JAMES keep their scratch
+# files. Mail is on the heap, so there is nothing else to write. The log goes to standard
+# output, and so to the journal.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# Java 25 or later, here a JDK installed under /opt/jasper/java. Remote Manager and the HTTP API
+# are on port 8085, on localhost (--host changes that): reach the pages through a reverse proxy
+# or a tunnel. All mail lives within -Xmx: size it for what the mailboxes may hold (user quotas
+# cap that) and for what the machine can spare. Should it still run out, Jasper exits to be
+# started again, empty, instead of limping on or pushing the machine into killing something
+# else. The --sun-misc flag only quiets a startup warning from Netty on Java 25.
+ExecStart=/opt/jasper/java/latest/bin/java -Xms64m -Xmx384m -XX:+ExitOnOutOfMemoryError --sun-misc-unsafe-memory-access=allow -Dconfig.file=/opt/jasper/jasper.conf -jar /opt/jasper/latest.jar --port 8085
+KillMode=process
+Restart=on-failure
+RestartPreventExitStatus=255
+# The JVM exits with 143 (128 + SIGTERM) when systemd stops it: a clean stop, not a failure.
+SuccessExitStatus=143
+Type=simple
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,50 @@
+# An example Jasper config for a server, installed as /opt/jasper/jasper.conf (owner root, group
+# jasper, mode 0640: Jasper, running as jasper, reads it but can't change it, and no one else
+# can read it). It holds every user's password hash and the keystore's password.
+include "application"
+
+jasper {
+
+  imap {
+    # For mail clients on other machines: IMAP over TLS, on its standard port, on every interface.
+    imaps-bind = ["0.0.0.0:993"]
+    # For programs on the server itself; a client elsewhere has no use for it once 993 is open.
+    bind = ["127.0.0.1:143"]
+
+    # The name mail clients know this server by. Downloaded mail profiles point devices at it,
+    # so it has to resolve from them, and be a name the certificate below was made for.
+    hello-name = "<this server's host name, e.g. mail.example.com>"
+
+    tls {
+      enabled = true
+      # Best made on this server, so that the certificate carries its names and address; the
+      # script needs only keytool, which is in the JDK's bin directory:
+      #   tools/generate-self-signed-cert.sh <this server's host name>
+      # It writes certs/jasper.p12 where it is run, readable by its owner alone (make it root's,
+      # group jasper, mode 0640), and prints the password. Devices then need to trust
+      # certs/jasper.crt once; an iPhone gets it with the mail profile from Remote Manager.
+      keystore = "/opt/jasper/certs/jasper.p12"
+      password = "<the password the script printed>"
+    }
+  }
+
+  smtp {
+    # As for IMAP: 465 (TLS) for mail clients elsewhere, 587 for programs on the server.
+    smtps-bind = ["0.0.0.0:465"]
+    bind = ["127.0.0.1:587"]
+
+    # Mail to <username>@<any of these> is delivered to that user; mail to anyone else is
+    # accepted and thrown away. List every name mail will be addressed to this server by: its
+    # full host name, and the short one if programs use that.
+    local-domains = ["<this server's host name>", "<its short name>"]
+  }
+
+  # One line per account; at least one with admin = true, to log in to Remote Manager. Hash each
+  # password on a machine that has Jasper's source and JAR:
+  #   java -cp dist/jasper-0.1-runnable.jar tools/HashPassword.java
+  # Accounts made in Remote Manager are gone at the next restart; these are not.
+  users = [
+    { username = "<name>", full-name = "<Full Name>", admin = true, password = "<bcrypt hash>" }
+  ]
+
+}

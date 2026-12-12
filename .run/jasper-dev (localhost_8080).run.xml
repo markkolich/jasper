@@ -1,0 +1,16 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="jasper-dev (localhost:8080)" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="jasper.Application" />
+    <module name="jasper" />
+    <option name="VM_PARAMETERS" value="-Dconfig.file=$USER_HOME$/jasper-dev.conf -Dslf4j.debug=true" />
+    <extension name="coverage">
+      <pattern>
+        <option name="PATTERN" value="jasper.*" />
+        <option name="ENABLED" value="true" />
+      </pattern>
+    </extension>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
