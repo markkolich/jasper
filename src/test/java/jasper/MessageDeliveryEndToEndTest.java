@@ -67,7 +67,8 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
                   "subject": "Garage door is open",
                   "text": "The garage door has been open for 10 minutes.\\nClose it?",
                   "headers": {"X-Integration": "home-assistant"}
-                }""");
+                }
+                """);
         assertEquals(201, response.statusCode(), response.body());
 
         final JsonNode body = MAPPER.readTree(response.body());
@@ -115,7 +116,8 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
                     {"filename": "résumé.txt", "content": "%s"},
                     {"filename": "data.bin", "contentType": "application/x-custom", "content": "%s"}
                   ]
-                }""".formatted(base64("Hello, attachment."), base64("\u0000\u0001\u0002")));
+                }
+                """.formatted(base64("Hello, attachment."), base64("\u0000\u0001\u0002")));
         assertEquals(201, response.statusCode(), response.body());
         final long uid = MAPPER.readTree(response.body()).path("deliveries").get(0).path("uid").asLong();
 
@@ -144,7 +146,8 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
                   "from": "alice@home.lan",
                   "subject": "Already read",
                   "flags": ["\\\\Seen", "\\\\Flagged", "$Important"]
-                }""");
+                }
+                """);
         assertEquals(201, response.statusCode(), response.body());
         final long uid = MAPPER.readTree(response.body()).path("deliveries").get(0).path("uid").asLong();
 
