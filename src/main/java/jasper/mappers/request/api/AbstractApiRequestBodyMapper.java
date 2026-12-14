@@ -60,10 +60,12 @@ public abstract class AbstractApiRequestBodyMapper<T> extends AbstractInputStrea
         } catch (final JsonProcessingException e) {
             throw new ApiBadRequestException("Failed to parse request JSON: " + e.getOriginalMessage(), e);
         }
+
         if (body == null) {
             // The JSON literal null.
             throw new ApiBadRequestException("Request body must be a JSON object.");
         }
+
         return body;
     }
 

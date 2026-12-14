@@ -31,7 +31,7 @@ import javax.annotation.Nullable;
 /**
  * One of a user's mailboxes, for display.
  *
- * @param specialUse RFC 6154 attribute such as {@code \Sent}, or null
+ * <p>{@code specialUse}: RFC 6154 attribute such as {@code \Sent}, or null.
  */
 public record MailboxSummary(
         String name,

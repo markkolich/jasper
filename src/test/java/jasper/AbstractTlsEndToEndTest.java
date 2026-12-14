@@ -71,24 +71,8 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
      */
     protected abstract X509Certificate getServerCertificate() throws Exception;
 
-    private SSLContext getSslContext() throws Exception {
-        if (sslContext_ == null) {
-            final KeyStore trustStore = KeyStore.getInstance(KeyStore.getDefaultType());
-            trustStore.load(null, null);
-            trustStore.setCertificateEntry("jasper", getServerCertificate());
-
-            final TrustManagerFactory tmf = TrustManagerFactory.getInstance(
-                    TrustManagerFactory.getDefaultAlgorithm());
-            tmf.init(trustStore);
-
-            sslContext_ = SSLContext.getInstance("TLS");
-            sslContext_.init(null, tmf.getTrustManagers(), null);
-        }
-        return sslContext_;
-    }
-
     @Test
-    public void statusReportsTls() throws Exception {
+    public void statusReportsTlsTest() throws Exception {
         final JsonNode imap = getJson("/status").path("imap");
 
         assertTrue(imap.path("startTls").asBoolean());
@@ -101,7 +85,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
      * refuses a cleartext password.
      */
     @Test
-    public void cleartextLoginIsRefusedBeforeStartTls() throws Exception {
+    public void cleartextLoginIsRefusedBeforeStartTlsTest() throws Exception {
         try (ImapConnection imap = ImapConnection.plain(imapPort_)) {
             final String capabilities = String.join("\n", imap.ok("a1", "CAPABILITY"));
             assertTrue(capabilities.contains("STARTTLS"), capabilities);
@@ -113,7 +97,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void startTlsUpgradesConnectionThenLoginSucceeds() throws Exception {
+    public void startTlsUpgradesConnectionThenLoginSucceedsTest() throws Exception {
         try (ImapConnection imap = ImapConnection.plain(imapPort_)) {
             imap.startTls(getSslContext());
             assertTrue(imap.isEncrypted());
@@ -129,7 +113,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void implicitTlsLoginSucceeds() throws Exception {
+    public void implicitTlsLoginSucceedsTest() throws Exception {
         try (ImapConnection imap = ImapConnection.implicitTls(imapsPort_, getSslContext())) {
             assertTrue(imap.getGreeting().startsWith("* OK"), imap.getGreeting());
 
@@ -140,14 +124,14 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void untrustedClientRefusesHandshake() throws Exception {
+    public void untrustedClientRefusesHandshakeTest() throws Exception {
         // A client trusting only the JDK's public CAs must reject the self-signed certificate.
         final SSLContext defaultContext = SSLContext.getDefault();
         assertThrows(SSLHandshakeException.class, () -> ImapConnection.implicitTls(imapsPort_, defaultContext));
     }
 
     @Test
-    public void certificatesCanBeReloaded() throws Exception {
+    public void certificatesCanBeReloadedTest() throws Exception {
         assertEquals(200, post("/tls/reload", "").statusCode());
 
         try (ImapConnection imap = ImapConnection.implicitTls(imapsPort_, getSslContext())) {
@@ -168,7 +152,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
      * brings the server's self-signed certificate with it.
      */
     @Test
-    public void mailProfileUsesTheImplicitTlsListenersAndCarriesTheCertificate() throws Exception {
+    public void mailProfileUsesTheImplicitTlsListenersAndCarriesTheCertificateTest() throws Exception {
         final HttpResponse<String> response = get("/users/alice/mobileconfig");
         assertEquals(200, response.statusCode(), response.body());
 
@@ -185,7 +169,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
     // SMTP submission
 
     @Test
-    public void statusReportsSmtpTls() throws Exception {
+    public void statusReportsSmtpTlsTest() throws Exception {
         assertTrue(getJson("/status").path("smtp").path("startTls").asBoolean());
         assertTrue(smtpPort_ > 0);
         assertTrue(smtpsPort_ > 0);
@@ -196,7 +180,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
      * from a client that sends one anyway.
      */
     @Test
-    public void smtpPasswordIsRefusedBeforeStartTls() throws Exception {
+    public void smtpPasswordIsRefusedBeforeStartTlsTest() throws Exception {
         final AuthenticatingSMTPClient smtp = smtpConnect(smtpPort_, false);
         try {
             assertTrue(smtp.getReplyString().contains("STARTTLS"), smtp.getReplyString());
@@ -214,7 +198,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void smtpStartTlsUpgradesConnectionThenMailIsDelivered() throws Exception {
+    public void smtpStartTlsUpgradesConnectionThenMailIsDeliveredTest() throws Exception {
         final long before = countMessages("bob@example.com", "INBOX");
 
         final AuthenticatingSMTPClient smtp = smtpConnect(smtpPort_, false);
@@ -237,7 +221,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void smtpImplicitTlsMailIsDelivered() throws Exception {
+    public void smtpImplicitTlsMailIsDeliveredTest() throws Exception {
         final long before = countMessages("alice", "INBOX");
 
         final AuthenticatingSMTPClient smtp = smtpConnect(smtpsPort_, true);
@@ -252,6 +236,25 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
         assertEquals(before + 1, countMessages("alice", "INBOX"));
     }
 
+    // Helpers
+
+    private SSLContext getSslContext() throws Exception {
+        if (sslContext_ == null) {
+            final KeyStore trustStore = KeyStore.getInstance(KeyStore.getDefaultType());
+            trustStore.load(null, null);
+            trustStore.setCertificateEntry("jasper", getServerCertificate());
+
+            final TrustManagerFactory tmf = TrustManagerFactory.getInstance(
+                    TrustManagerFactory.getDefaultAlgorithm());
+            tmf.init(trustStore);
+
+            sslContext_ = SSLContext.getInstance("TLS");
+            sslContext_.init(null, tmf.getTrustManagers(), null);
+        }
+
+        return sslContext_;
+    }
+
     /**
      * Connects and says EHLO, verifying the server's certificate and hostname whenever TLS
      * starts: straight away when {@code implicitTls}, otherwise on {@code execTLS()}.
@@ -264,6 +267,7 @@ public abstract class AbstractTlsEndToEndTest extends AbstractEndToEndTest {
         smtp.setDefaultTimeout(SOCKET_TIMEOUT_MS);
         smtp.connect("127.0.0.1", port);
         assertTrue(smtp.elogin(SMTP_CLIENT_NAME), smtp.getReplyString());
+
         return smtp;
     }
 

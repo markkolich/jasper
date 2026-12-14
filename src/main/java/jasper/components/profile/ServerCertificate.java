@@ -67,7 +67,7 @@ public final class ServerCertificate {
 
     private final ImapConfig imapConfig_;
 
-    private final AtomicReference<Cached> cached_ = new AtomicReference<>();
+    private final AtomicReference<Cached> cached_;
 
     /**
      * What was last read, and the state of the file it was read from.
@@ -83,6 +83,8 @@ public final class ServerCertificate {
     @Injectable
     public ServerCertificate(
             final ImapConfig imapConfig) {
+        cached_ = new AtomicReference<>();
+
         imapConfig_ = imapConfig;
     }
 
@@ -121,6 +123,7 @@ public final class ServerCertificate {
                 return Optional.of(certificate.getEncoded());
             }
         }
+
         return Optional.empty();
     }
 
@@ -129,6 +132,7 @@ public final class ServerCertificate {
         if (imapConfig_.getTlsKeystore().isPresent()) {
             return readKeystore(file);
         }
+
         try (InputStream is = Files.newInputStream(file)) {
             return toX509(CertificateFactory.getInstance("X.509").generateCertificates(is));
         }
@@ -145,12 +149,14 @@ public final class ServerCertificate {
         try (InputStream is = Files.newInputStream(keystore)) {
             store.load(is, imapConfig_.getTlsPassword().map(String::toCharArray).orElse(null));
         }
+
         for (final String alias : Collections.list(store.aliases())) {
             final Certificate[] chain = store.getCertificateChain(alias);
             if (store.isKeyEntry(alias) && chain != null) {
                 return toX509(ImmutableList.copyOf(chain));
             }
         }
+
         return ImmutableList.of();
     }
 
@@ -162,6 +168,7 @@ public final class ServerCertificate {
                 x509.add(x509Certificate);
             }
         }
+
         return x509.build();
     }
 
@@ -173,6 +180,7 @@ public final class ServerCertificate {
         if (!certificate.getSubjectX500Principal().equals(certificate.getIssuerX500Principal())) {
             return false;
         }
+
         try {
             certificate.verify(certificate.getPublicKey());
             return true;

@@ -45,10 +45,10 @@ public final class View {
     /**
      * The server information page.
      *
-     * @param startTls whether the standard IMAP listener offers STARTTLS
-     * @param requireSsl whether a password is refused until the connection is encrypted
-     * @param connections open IMAP connections, across all listeners
-     * @param smtpStartTls whether the SMTP submission listener offers STARTTLS
+     * <p>{@code startTls}: whether the standard IMAP listener offers STARTTLS. {@code requireSsl}:
+     * whether a password is refused until the connection is encrypted. {@code connections}: open
+     * IMAP connections, across all listeners. {@code smtpStartTls}: whether the SMTP submission
+     * listener offers STARTTLS.
      */
     public record Server(
             String serverName,
@@ -78,7 +78,7 @@ public final class View {
     /**
      * The user list page.
      *
-     * @param agents Jasper's mail agents, listed with the users though they aren't accounts
+     * <p>{@code agents}: Jasper's mail agents, listed with the users though they aren't accounts.
      */
     public record Users(
             List<UserRow> users,
@@ -89,7 +89,7 @@ public final class View {
     /**
      * One of Jasper's mail agents.
      *
-     * @param address the agent at the first local domain; it answers at every local domain
+     * <p>{@code address}: the agent at the first local domain; it answers at every local domain.
      */
     public record AgentRow(
             String name,
@@ -100,9 +100,8 @@ public final class View {
     /**
      * One row of the user list.
      *
-     * @param address the user's mail address: the username when it is one, otherwise the username
-     *     at the first local domain
-     * @param sessions the user's open IMAP connections
+     * <p>{@code address}: the user's mail address: the username when it is one, otherwise the
+     * username at the first local domain. {@code sessions}: the user's open IMAP connections.
      */
     public record UserRow(
             String username,
@@ -121,8 +120,8 @@ public final class View {
     /**
      * One user's page.
      *
-     * @param self whether this is the administrator looking at it, who can't disable, demote or
-     *     delete their own account
+     * <p>{@code self}: whether this is the administrator looking at it, who can't disable, demote
+     * or delete their own account.
      */
     public record User(
             String username,
@@ -141,10 +140,10 @@ public final class View {
     /**
      * A user's quota usage and limits.
      *
-     * @param storagePercent percent of the storage limit used (0-100), or -1 when unlimited
-     * @param storageLimitMegabytes the limit as the edit form takes it, or null when unlimited
-     * @param messagesPercent percent of the message limit used (0-100), or -1 when unlimited
-     * @param messagesLimitValue the limit as the edit form takes it, or null when unlimited
+     * <p>{@code storagePercent}: percent of the storage limit used (0-100), or -1 when unlimited.
+     * {@code storageLimitMegabytes}: the limit as the edit form takes it, or null when unlimited.
+     * {@code messagesPercent}: percent of the message limit used (0-100), or -1 when unlimited.
+     * {@code messagesLimitValue}: the limit as the edit form takes it, or null when unlimited.
      */
     public record Quota(
             String storageUsed,
@@ -193,10 +192,9 @@ public final class View {
     /**
      * One metric from the registry JAMES writes to (timers per IMAP and SMTP command, and so on).
      *
-     * @param type timer, meter, counter, histogram or gauge
-     * @param count how many times it was recorded, or null for a gauge
-     * @param value the rest of what it measures, already formatted (for a timer: mean, 99th
-     *     percentile and slowest)
+     * <p>{@code type}: timer, meter, counter, histogram or gauge. {@code count}: how many times it
+     * was recorded, or null for a gauge. {@code value}: the rest of what it measures, already
+     * formatted (for a timer: mean, 99th percentile and slowest).
      */
     public record Metric(
             String name,

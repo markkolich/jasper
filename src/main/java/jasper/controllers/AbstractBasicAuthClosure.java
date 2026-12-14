@@ -47,7 +47,7 @@ import static com.google.common.net.HttpHeaders.WWW_AUTHENTICATE;
  * these. They share a realm, so a browser that was let in to the page sends the same username
  * and password with the page's API requests without asking again.
  *
- * @param <T> what the route returns
+ * <p>{@code T}: what the route returns.
  */
 public abstract class AbstractBasicAuthClosure<T> {
 
@@ -74,10 +74,10 @@ public abstract class AbstractBasicAuthClosure<T> {
     /**
      * The route's work.
      *
-     * @param admin the administrator the request is from
+     * <p>{@code admin}: the administrator the request is from.
      */
     public abstract T authorized(
-            User admin) throws Exception;
+            final User admin) throws Exception;
 
     /**
      * The body of the 401, which a person sees only after cancelling the browser's prompt.

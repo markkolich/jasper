@@ -44,15 +44,13 @@ import java.util.UUID;
  * still switched on by hand, under Settings &gt; General &gt; About &gt; Certificate Trust
  * Settings.
  *
- * @param host the name or address the device reaches both servers at
- * @param username the account's login name
- * @param accountName the person's name, as it appears on mail they send
- * @param emailAddress the address mail from this account is sent as
- * @param imapPort the incoming (IMAP) server's port
- * @param smtpPort the outgoing (SMTP) server's port
- * @param tls whether both servers are to be reached over TLS
- * @param certificate the self-signed certificate the servers' chain ends in, DER encoded, or
- *     null when there is none to install (no TLS, or a certificate devices trust already)
+ * <p>{@code host}: the name or address the device reaches both servers at. {@code username}: the
+ * account's login name. {@code accountName}: the person's name, as it appears on mail they send.
+ * {@code emailAddress}: the address mail from this account is sent as. {@code imapPort}: the
+ * incoming (IMAP) server's port. {@code smtpPort}: the outgoing (SMTP) server's port. {@code tls}:
+ * whether both servers are to be reached over TLS. {@code certificate}: the self-signed certificate
+ * the servers' chain ends in, DER encoded, or null when there is none to install (no TLS, or a
+ * certificate devices trust already).
  */
 public record MobileConfig(
         String host,
@@ -69,6 +67,7 @@ public record MobileConfig(
         final String profileUuid = uuid("profile");
         final String mailUuid = uuid("mail");
         final String useTls = tls ? "<true/>" : "<false/>";
+
         return """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -128,6 +127,7 @@ public record MobileConfig(
         if (certificate == null) {
             return "";
         }
+
         final String certificateUuid = uuid("certificate");
         return """
                 <dict>

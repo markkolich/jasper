@@ -31,7 +31,7 @@ import javax.annotation.Nullable;
 /**
  * Body of {@code POST /api/v1/admin/users}: a new account.
  *
- * @param admin whether the account may log in to Remote Manager; false when left out
+ * <p>{@code admin}: whether the account may log in to Remote Manager; false when left out.
  */
 public record CreateUserRequest(
         String username,

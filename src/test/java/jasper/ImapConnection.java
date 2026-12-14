@@ -26,6 +26,8 @@
 
 package jasper;
 
+import com.google.common.collect.Lists;
+
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
@@ -35,7 +37,6 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 
@@ -79,6 +80,7 @@ public final class ImapConnection implements AutoCloseable {
         final SSLSocket socket = (SSLSocket) sslContext.getSocketFactory().createSocket(HOST, port);
         verifyHostname(socket);
         socket.startHandshake();
+
         return new ImapConnection(socket);
     }
 
@@ -109,6 +111,7 @@ public final class ImapConnection implements AutoCloseable {
             final String command) throws IOException {
         final List<String> lines = command(tag, command);
         assertTrue(lines.getLast().startsWith(tag + " OK"), lines::toString);
+
         return lines;
     }
 
@@ -133,7 +136,7 @@ public final class ImapConnection implements AutoCloseable {
 
     public List<String> readUntil(
             final Predicate<String> last) throws IOException {
-        final List<String> lines = new ArrayList<>();
+        final List<String> lines = Lists.newArrayList();
         String line;
         while ((line = in_.readLine()) != null) {
             lines.add(line);
@@ -141,6 +144,7 @@ public final class ImapConnection implements AutoCloseable {
                 return lines;
             }
         }
+
         throw new IOException("Connection closed; read so far: " + lines);
     }
 

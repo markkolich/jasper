@@ -135,8 +135,8 @@ public final class JasperAgent implements Agent {
      * Puts a test message from Jasper in the user's INBOX, unread: proof that mail reaches them,
      * and something to reply to.
      *
-     * @param requestedBy who asked for it, named in the message
-     * @return whether it was delivered (a user over quota gets nothing)
+     * <p>{@code requestedBy}: who asked for it, named in the message. Returns whether it was
+     * delivered (a user over quota gets nothing).
      */
     public DeliveryResult sendTestMessage(
             final User user,
@@ -207,6 +207,7 @@ public final class JasperAgent implements Agent {
         if (subject == null) {
             return REPLY_PREFIX.trim();
         }
+
         return subject.toLowerCase(Locale.ROOT).startsWith(REPLY_PREFIX.toLowerCase(Locale.ROOT))
                 ? subject
                 : REPLY_PREFIX + subject;
@@ -221,6 +222,7 @@ public final class JasperAgent implements Agent {
         builder.setMimeEntityConfig(MimeConfig.PERMISSIVE);
         final MessageImpl message = new MessageImpl();
         message.setHeader(builder.parseHeader(new ByteArrayInputStream(rawMessage)));
+
         return message;
     }
 

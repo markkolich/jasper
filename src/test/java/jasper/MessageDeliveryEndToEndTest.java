@@ -53,7 +53,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void textMessageIsDeliveredToEveryTarget() throws Exception {
+    public void textMessageIsDeliveredToEveryTargetTest() throws Exception {
         // Two targets; the third names the same mailbox as the first, so it's delivered once.
         final HttpResponse<String> response = post("/messages", """
                 {
@@ -67,8 +67,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
                   "subject": "Garage door is open",
                   "text": "The garage door has been open for 10 minutes.\\nClose it?",
                   "headers": {"X-Integration": "home-assistant"}
-                }
-                """);
+                }""");
         assertEquals(201, response.statusCode(), response.body());
 
         final JsonNode body = MAPPER.readTree(response.body());
@@ -104,7 +103,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void htmlAndAttachmentsAreComposedIntoMime() throws Exception {
+    public void htmlAndAttachmentsAreComposedIntoMimeTest() throws Exception {
         final HttpResponse<String> response = post("/messages", """
                 {
                   "deliverTo": [{"user": "alice"}],
@@ -116,8 +115,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
                     {"filename": "résumé.txt", "content": "%s"},
                     {"filename": "data.bin", "contentType": "application/x-custom", "content": "%s"}
                   ]
-                }
-                """.formatted(base64("Hello, attachment."), base64("\u0000\u0001\u0002")));
+                }""".formatted(base64("Hello, attachment."), base64("\u0000\u0001\u0002")));
         assertEquals(201, response.statusCode(), response.body());
         final long uid = MAPPER.readTree(response.body()).path("deliveries").get(0).path("uid").asLong();
 
@@ -139,15 +137,14 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void flagsAreSetOnDelivery() throws Exception {
+    public void flagsAreSetOnDeliveryTest() throws Exception {
         final HttpResponse<String> response = post("/messages", """
                 {
                   "deliverTo": [{"user": "alice", "mailbox": "Sent"}],
                   "from": "alice@home.lan",
                   "subject": "Already read",
                   "flags": ["\\\\Seen", "\\\\Flagged", "$Important"]
-                }
-                """);
+                }""");
         assertEquals(201, response.statusCode(), response.body());
         final long uid = MAPPER.readTree(response.body()).path("deliveries").get(0).path("uid").asLong();
 
@@ -158,7 +155,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void unknownUserOrMailboxFailsTheWholeRequest() throws Exception {
+    public void unknownUserOrMailboxFailsTheWholeRequestTest() throws Exception {
         final long before = inboxMessages(BOB);
 
         final HttpResponse<String> unknownUser = deliver(Map.of(
@@ -178,7 +175,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void invalidRequestsAreRejected() throws Exception {
+    public void invalidRequestsAreRejectedTest() throws Exception {
         final List<Object> alice = List.of(Map.of("user", "alice"));
         final String from = "a@example.com";
         final List<Object> badBase64 = List.of(Map.of("filename", "a.txt", "content", "%%%"));
@@ -211,7 +208,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
      * read: JSON must say it is JSON, and a raw message that it is a message.
      */
     @Test
-    public void postsMustDeclareWhatTheyAre() throws Exception {
+    public void postsMustDeclareWhatTheyAreTest() throws Exception {
         final long before = inboxMessages(BOB);
         final String json = MAPPER.writeValueAsString(Map.of(
                 "deliverTo", List.of(Map.of("user", BOB)),
@@ -223,6 +220,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
             assertEquals(415, post("/users/" + BOB + "/mailboxes/INBOX/messages", contentType, rfc822("Forged"))
                     .statusCode(), contentType);
         }
+
         assertEquals(415, post("/users/" + BOB + "/mailboxes/INBOX/messages", JSON, rfc822("Not JSON")).statusCode());
 
         assertEquals(before, inboxMessages(BOB));
@@ -234,7 +232,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
      * 207 Multi-Status when some deliveries succeeded, 507 when none did.
      */
     @Test
-    public void overQuotaIsReportedPerDelivery() throws Exception {
+    public void overQuotaIsReportedPerDeliveryTest() throws Exception {
         setMessageQuota(BOB, totalMessages(BOB));
         try {
             final HttpResponse<String> partial = deliver(Map.of(

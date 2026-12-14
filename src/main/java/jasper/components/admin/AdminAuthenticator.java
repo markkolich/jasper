@@ -84,7 +84,7 @@ public final class AdminAuthenticator {
      */
     private final HashFunction digest_;
 
-    private final Map<Username, Verified> verified_ = Maps.newConcurrentMap();
+    private final Map<Username, Verified> verified_;
 
     /**
      * A username and password that were checked against {@code passwordHash} and matched.
@@ -98,6 +98,8 @@ public final class AdminAuthenticator {
     @Injectable
     public AdminAuthenticator(
             final UserRepository userRepository) {
+        verified_ = Maps.newConcurrentMap();
+
         userRepository_ = userRepository;
 
         final byte[] key = new byte[DIGEST_KEY_BYTES];
@@ -135,6 +137,7 @@ public final class AdminAuthenticator {
             if (admin.isPresent() && admin.get().passwordHash().equals(verified.passwordHash())) {
                 return admin;
             }
+
             verified_.remove(username.get(), verified);
         }
 
@@ -149,6 +152,7 @@ public final class AdminAuthenticator {
         // request finds a different hash on the user and is checked in full again.
         verified_.put(username.get(), new Verified(digest, admin.get().passwordHash()));
         LOG.info("Admin login: {}", admin.get().username());
+
         return admin;
     }
 

@@ -96,8 +96,10 @@ public final class SpecialUseMailboxTyper implements MailboxTyper {
             } else if (MailboxConstants.INBOX.equalsIgnoreCase(mailboxName)) {
                 throw new JasperException("INBOX cannot have a special-use role in '" + SPECIAL_USE_PROP + "'.");
             }
+
             builder.put(mailboxName, type);
         }
+
         mailboxTypes_ = builder.buildOrThrow();
     }
 

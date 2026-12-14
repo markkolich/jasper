@@ -60,19 +60,19 @@ public final class SpecialUseListProcessor extends ListProcessor<ListRequest> {
                 mailboxTyper, PathConverter.Factory.DEFAULT);
     }
 
-    private static StatusProcessor statusProcessor(
-            final MailboxManager mailboxManager,
-            final StatusResponseFactory statusResponseFactory,
-            final MetricFactory metricFactory) {
-        return new StatusProcessor(mailboxManager, statusResponseFactory, metricFactory, PathConverter.Factory.DEFAULT);
-    }
-
     @Override
     protected MailboxType getMailboxType(
             final ListRequest listRequest,
             final ImapSession session,
             final MailboxPath path) {
         return mailboxTyper.getMailboxType(session, path);
+    }
+
+    private static StatusProcessor statusProcessor(
+            final MailboxManager mailboxManager,
+            final StatusResponseFactory statusResponseFactory,
+            final MetricFactory metricFactory) {
+        return new StatusProcessor(mailboxManager, statusResponseFactory, metricFactory, PathConverter.Factory.DEFAULT);
     }
 
 }

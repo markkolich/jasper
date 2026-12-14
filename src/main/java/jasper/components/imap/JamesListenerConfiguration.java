@@ -61,8 +61,8 @@ public final class JamesListenerConfiguration {
     /**
      * The configuration for one listener.
      *
-     * @param jmxName names the listener's threads (and its JMX MBean, if it registers one), so
-     *                it must be unique per listener
+     * <p>{@code jmxName}: names the listener's threads (and its JMX MBean, if it registers one), so
+     * it must be unique per listener.
      */
     public static BaseHierarchicalConfiguration of(
             final ImapConfig imapConfig,

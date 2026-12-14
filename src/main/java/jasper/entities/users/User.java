@@ -35,11 +35,10 @@ import java.time.Instant;
  * A mail user account, held in memory by {@link jasper.components.users.InMemoryUserRepository}.
  * The password is a bcrypt hash, never plain text.
  *
- * @param fullName display name, or null
- * @param enabled whether the account may log in (IMAP and the admin UI)
- * @param admin whether the account may log in to the admin UI
- * @param quotaStorageBytes maximum total size of all messages, or null for unlimited
- * @param quotaMessages maximum number of messages, or null for unlimited
+ * <p>{@code fullName}: display name, or null. {@code enabled}: whether the account may log in (IMAP
+ * and the admin UI). {@code admin}: whether the account may log in to the admin UI.
+ * {@code quotaStorageBytes}: maximum total size of all messages, or null for unlimited.
+ * {@code quotaMessages}: maximum number of messages, or null for unlimited.
  */
 public record User(
         String username,

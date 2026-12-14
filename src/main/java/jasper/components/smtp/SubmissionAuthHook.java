@@ -137,6 +137,7 @@ public final class SubmissionAuthHook implements AuthHook, MailHook {
 
         session.setUsername(username);
         session.setAttachment(LOGGED_IN_WITH, user.get().passwordHash(), ProtocolSession.State.Connection);
+
         return AUTHENTICATED;
     }
 
@@ -169,6 +170,7 @@ public final class SubmissionAuthHook implements AuthHook, MailHook {
                 .filter(User::enabled)
                 .filter(user -> loggedInWith.filter(user.passwordHash()::equals).isPresent())
                 .isPresent();
+
         return stillValid ? HookResult.DECLINED : LOGIN_NO_LONGER_VALID;
     }
 

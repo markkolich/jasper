@@ -77,6 +77,7 @@ public final class Tls extends AbstractApiController {
 
         imapServer_.reloadTlsCertificates();
         smtpServer_.reloadTlsCertificates();
+
         return ok(new TlsReloadResponse(true));
     }
 

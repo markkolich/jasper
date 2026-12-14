@@ -101,21 +101,6 @@ public final class JamesSmtpServer implements CuracaoComponent {
                         smtpConfig.getSmtpsBindAddresses(), TlsMode.IMPLICIT));
     }
 
-    private static SmtpSubmissionServer buildServer(
-            final ImapConfig imapConfig,
-            final JasperMetrics jasperMetrics,
-            final List<Hook> hooks,
-            final FileSystem fileSystem,
-            final String jmxName,
-            final List<String> bindAddresses,
-            final TlsMode tlsMode) throws Exception {
-        final SmtpSubmissionServer server = new SmtpSubmissionServer(jasperMetrics.getMetricFactory(),
-                MailDelivery.MAX_MESSAGE_SIZE_BYTES, imapConfig.isSslRequired(), hooks);
-        server.setFileSystem(fileSystem);
-        server.configure(JamesListenerConfiguration.of(imapConfig, jmxName, bindAddresses, tlsMode));
-        return server;
-    }
-
     @Override
     public void initialize() throws Exception {
         if (smtpServer_.isPresent()) {
@@ -158,10 +143,27 @@ public final class JamesSmtpServer implements CuracaoComponent {
         return smtpServer_.map(SmtpSubmissionServer::getStartTLSSupported).orElse(false);
     }
 
+    private static SmtpSubmissionServer buildServer(
+            final ImapConfig imapConfig,
+            final JasperMetrics jasperMetrics,
+            final List<Hook> hooks,
+            final FileSystem fileSystem,
+            final String jmxName,
+            final List<String> bindAddresses,
+            final TlsMode tlsMode) throws Exception {
+        final SmtpSubmissionServer server = new SmtpSubmissionServer(jasperMetrics.getMetricFactory(),
+                MailDelivery.MAX_MESSAGE_SIZE_BYTES, imapConfig.isSslRequired(), hooks);
+        server.setFileSystem(fileSystem);
+        server.configure(JamesListenerConfiguration.of(imapConfig, jmxName, bindAddresses, tlsMode));
+
+        return server;
+    }
+
     private List<SmtpSubmissionServer> getServers() {
         final ImmutableList.Builder<SmtpSubmissionServer> servers = ImmutableList.builder();
         smtpServer_.ifPresent(servers::add);
         smtpsServer_.ifPresent(servers::add);
+
         return servers.build();
     }
 

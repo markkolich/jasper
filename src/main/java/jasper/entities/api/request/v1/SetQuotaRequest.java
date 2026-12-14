@@ -31,8 +31,8 @@ import javax.annotation.Nullable;
 /**
  * Body of {@code PUT /api/v1/admin/users/{username}/quota}.
  *
- * @param storageMegabytes the storage limit in MB; null, or left out, for unlimited
- * @param messages the message count limit; null, or left out, for unlimited
+ * <p>{@code storageMegabytes}: the storage limit in MB; null, or left out, for unlimited.
+ * {@code messages}: the message count limit; null, or left out, for unlimited.
  */
 public record SetQuotaRequest(
         @Nullable Long storageMegabytes,

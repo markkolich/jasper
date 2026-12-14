@@ -50,6 +50,7 @@ public final class KeystoreTlsEndToEndTest extends AbstractTlsEndToEndTest {
         try (InputStream is = Files.newInputStream(Paths.get(KEYSTORE))) {
             keystore.load(is, KEYSTORE_PASSWORD);
         }
+
         return (X509Certificate) keystore.getCertificate(keystore.aliases().nextElement());
     }
 

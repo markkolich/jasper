@@ -29,9 +29,9 @@ package jasper.entities.users;
 /**
  * What clearing every user's mail removed.
  *
- * @param users how many users' mailboxes were cleared
- * @param mailboxes how many mailboxes (folders) held mail and were emptied; they still exist
- * @param messages how many messages were deleted in all
+ * <p>{@code users}: how many users' mailboxes were cleared. {@code mailboxes}: how many mailboxes
+ * (folders) held mail and were emptied; they still exist. {@code messages}: how many messages were
+ * deleted in all.
  */
 public record ClearedMail(
         int users,

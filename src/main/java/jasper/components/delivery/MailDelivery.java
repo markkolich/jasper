@@ -31,6 +31,7 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import curacao.annotations.Component;
 import curacao.annotations.Injectable;
+import jakarta.mail.Flags;
 import jasper.components.imap.ImapConfig;
 import jasper.components.mailbox.MailboxBackend;
 import jasper.components.users.UserRepository;
@@ -40,7 +41,6 @@ import jasper.exceptions.delivery.InvalidMessageException;
 import jasper.exceptions.delivery.UnknownMailboxException;
 import jasper.exceptions.users.UserNotFoundException;
 import jasper.util.JasperVersion;
-import jakarta.mail.Flags;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.james.core.Username;
 import org.apache.james.mailbox.MailboxManager;
@@ -152,6 +152,7 @@ public final class MailDelivery {
                             "The user is over quota: " + e.getMessage()));
                 }
             }
+
             return results;
         } finally {
             sessions.values().forEach(mailboxManager_::endProcessingRequest);
@@ -168,6 +169,7 @@ public final class MailDelivery {
         if (names == null) {
             return flags;
         }
+
         for (final String name : names) {
             final Flags.Flag systemFlag = SYSTEM_FLAGS.get(StringUtils.defaultString(name).toLowerCase(Locale.ROOT));
             if (systemFlag != null) {
@@ -179,6 +181,7 @@ public final class MailDelivery {
                         + "\\Answered, \\Draft, \\Deleted, or a keyword like $Important).");
             }
         }
+
         return flags;
     }
 
@@ -187,15 +190,18 @@ public final class MailDelivery {
         if (StringUtils.isBlank(user)) {
             throw new InvalidMessageException("Every delivery target needs a 'user'.");
         }
+
         final Username username;
         try {
             username = Username.of(user);
         } catch (final IllegalArgumentException e) {
             throw new UserNotFoundException("Found no user: " + user);
         }
+
         if (userRepository_.getUser(username).isEmpty()) {
             throw new UserNotFoundException("Found no user: " + user);
         }
+
         return username;
     }
 
@@ -205,6 +211,7 @@ public final class MailDelivery {
         if (StringUtils.isBlank(mailbox) || MailboxConstants.INBOX.equalsIgnoreCase(mailbox)) {
             return MailboxPath.inbox(session);
         }
+
         return MailboxPath.forUser(session.getUser(), mailbox);
     }
 
@@ -234,6 +241,7 @@ public final class MailDelivery {
         final byte[] traced = new byte[line.length + message.length];
         System.arraycopy(line, 0, traced, 0, line.length);
         System.arraycopy(message, 0, traced, line.length, message.length);
+
         return traced;
     }
 

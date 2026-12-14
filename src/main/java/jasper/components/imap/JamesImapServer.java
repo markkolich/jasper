@@ -131,38 +131,6 @@ public final class JamesImapServer implements CuracaoComponent {
         }
     }
 
-    private static IMAPServer buildServer(
-            final ImapProcessor processor,
-            final JasperMetrics jasperMetrics,
-            final FileSystem fileSystem,
-            final BaseHierarchicalConfiguration config) throws Exception {
-        final IMAPServer server = new IMAPServer(
-                new DefaultImapDecoderFactory().buildImapDecoder(),
-                new DefaultImapEncoderFactory().buildImapEncoder(),
-                processor,
-                new ImapMetrics(jasperMetrics.getMetricFactory()),
-                jasperMetrics.getGaugeRegistry(),
-                ImmutableSet.of());
-        server.setFileSystem(fileSystem);
-        server.configure(config);
-        return server;
-    }
-
-    /**
-     * The settings every listener shares, plus the IMAP specific login rules.
-     */
-    private static BaseHierarchicalConfiguration toJamesConfiguration(
-            final ImapConfig imapConfig,
-            final String jmxName,
-            final List<String> bindAddresses,
-            final TlsMode tlsMode) {
-        final BaseHierarchicalConfiguration config =
-                JamesListenerConfiguration.of(imapConfig, jmxName, bindAddresses, tlsMode);
-        config.addProperty("auth.requireSSL", imapConfig.isSslRequired());
-        config.addProperty("auth.plainAuthEnabled", true);
-        return config;
-    }
-
     @Override
     public void initialize() throws Exception {
         imapServer_.init();
@@ -190,6 +158,7 @@ public final class JamesImapServer implements CuracaoComponent {
         for (final IMAPServer server : getServers()) {
             server.reloadSSLCertificate();
         }
+
         LOG.info("Reloaded TLS certificates.");
     }
 
@@ -232,9 +201,44 @@ public final class JamesImapServer implements CuracaoComponent {
         LOG.info("Disconnected IMAP sessions for user: {}", username);
     }
 
+    private static IMAPServer buildServer(
+            final ImapProcessor processor,
+            final JasperMetrics jasperMetrics,
+            final FileSystem fileSystem,
+            final BaseHierarchicalConfiguration config) throws Exception {
+        final IMAPServer server = new IMAPServer(
+                new DefaultImapDecoderFactory().buildImapDecoder(),
+                new DefaultImapEncoderFactory().buildImapEncoder(),
+                processor,
+                new ImapMetrics(jasperMetrics.getMetricFactory()),
+                jasperMetrics.getGaugeRegistry(),
+                ImmutableSet.of());
+        server.setFileSystem(fileSystem);
+        server.configure(config);
+
+        return server;
+    }
+
+    /**
+     * The settings every listener shares, plus the IMAP specific login rules.
+     */
+    private static BaseHierarchicalConfiguration toJamesConfiguration(
+            final ImapConfig imapConfig,
+            final String jmxName,
+            final List<String> bindAddresses,
+            final TlsMode tlsMode) {
+        final BaseHierarchicalConfiguration config =
+                JamesListenerConfiguration.of(imapConfig, jmxName, bindAddresses, tlsMode);
+        config.addProperty("auth.requireSSL", imapConfig.isSslRequired());
+        config.addProperty("auth.plainAuthEnabled", true);
+
+        return config;
+    }
+
     private List<IMAPServer> getServers() {
         final ImmutableList.Builder<IMAPServer> servers = ImmutableList.<IMAPServer>builder().add(imapServer_);
         imapsServer_.ifPresent(servers::add);
+
         return servers.build();
     }
 

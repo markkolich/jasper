@@ -174,6 +174,7 @@ public final class UserAccountManager implements ComponentInitializable {
         final QuotaManager.Quotas quotas = quotaManager_.getQuotas(quotaRoot(user));
         final QuotaSizeLimit storageLimit = quotas.getStorageQuota().getLimit();
         final QuotaCountLimit messageLimit = quotas.getMessageQuota().getLimit();
+
         return new QuotaUsage(
                 quotas.getStorageQuota().getUsed().asLong(),
                 storageLimit.isUnlimited() ? null : storageLimit.asLong(),
@@ -203,6 +204,7 @@ public final class UserAccountManager implements ComponentInitializable {
         } else if (userRepository_.getUser(Username.of(trimmed)).isPresent()) {
             throw new AccountValidationException("A user named '" + trimmed + "' already exists.");
         }
+
         validatePassword(password);
 
         final User user = new User(trimmed, pwHasher_.hash(password), StringUtils.trimToNull(fullName),
@@ -210,6 +212,7 @@ public final class UserAccountManager implements ComponentInitializable {
         userRepository_.create(user);
         mailboxProvisioner_.provision(user);
         LOG.info("Created user: {}", trimmed);
+
         return user;
     }
 
@@ -229,14 +232,15 @@ public final class UserAccountManager implements ComponentInitializable {
         if (user.enabled() && !enabled) {
             imapServer_.disconnect(user.toUsername());
         }
+
         LOG.info("Updated user: {} (enabled: {}, admin: {})", username, enabled, admin);
     }
 
     /**
      * Sets the user's quota limits and applies them immediately.
      *
-     * @param storageMegabytes the storage limit in MB, or null for unlimited
-     * @param messages the message count limit, or null for unlimited
+     * <p>{@code storageMegabytes}: the storage limit in MB, or null for unlimited.
+     * {@code messages}: the message count limit, or null for unlimited.
      */
     public void setQuota(
             final String username,
@@ -279,6 +283,7 @@ public final class UserAccountManager implements ComponentInitializable {
                         // Deleted or renamed by a mail client since it was listed: nothing to clear.
                         continue;
                     }
+
                     mailbox.setFlags(new Flags(Flags.Flag.DELETED), MessageManager.FlagsUpdateMode.ADD,
                             MessageRange.all(), session);
                     final int expunged = Iterators.size(mailbox.expunge(MessageRange.all(), session));
@@ -291,6 +296,7 @@ public final class UserAccountManager implements ComponentInitializable {
                 mailboxManager_.endProcessingRequest(session);
             }
         }
+
         LOG.info("Deleted all mail, as {} asked: {} messages in {} mailboxes of {} users.", actingAdmin, messages,
                 mailboxes, users.size());
         return new ClearedMail(users.size(), mailboxes, messages);
@@ -314,6 +320,7 @@ public final class UserAccountManager implements ComponentInitializable {
         } finally {
             mailboxManager_.endProcessingRequest(session);
         }
+
         maxQuotaManager_.removeMaxStorage(quotaRoot(user));
         maxQuotaManager_.removeMaxMessage(quotaRoot(user));
         userRepository_.delete(user.toUsername());
@@ -357,6 +364,7 @@ public final class UserAccountManager implements ComponentInitializable {
         } else {
             maxQuotaManager_.setMaxStorage(root, QuotaSizeLimit.size(user.quotaStorageBytes()));
         }
+
         if (user.quotaMessages() == null) {
             maxQuotaManager_.removeMaxMessage(root);
         } else {

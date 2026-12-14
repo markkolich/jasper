@@ -77,12 +77,15 @@ public final class InMemoryUserRepository implements UserRepository {
      */
     private final String dummyPasswordHash_;
 
-    private final Map<Username, User> users_ = new ConcurrentHashMap<>();
-    private final Map<Username, Instant> lastLogins_ = new ConcurrentHashMap<>();
+    private final Map<Username, User> users_;
+    private final Map<Username, Instant> lastLogins_;
 
     @Injectable
     public InMemoryUserRepository(
             final JasperConfig jasperConfig) {
+        users_ = new ConcurrentHashMap<>();
+        lastLogins_ = new ConcurrentHashMap<>();
+
         pwHasher_ = new PasswordHasher.Builder().build();
         dummyPasswordHash_ = pwHasher_.hash(Long.toHexString(System.nanoTime()));
 

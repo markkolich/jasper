@@ -64,7 +64,7 @@ public final class IndexPageEndToEndTest extends AbstractEndToEndTest {
      * Every page of the app is the same page, so its URLs work when opened directly or reloaded.
      */
     @Test
-    public void everyPathOutsideTheApiGetsTheIndexPage() throws Exception {
+    public void everyPathOutsideTheApiGetsTheIndexPageTest() throws Exception {
         for (final String path : List.of("/", "/users", "/users/bob@example.com", "/new-user", "/diagnostics", "/login",
                 "/foobar")) {
             final HttpResponse<String> page = getPage(ADMIN, path);
@@ -76,6 +76,7 @@ public final class IndexPageEndToEndTest extends AbstractEndToEndTest {
                     + "\""), path);
             assertTrue(page.body().contains("data-server-name=\"localhost\""), path);
         }
+
         assertFalse(get("/foobar").body().contains("id=\"app\""), "the API isn't the page");
         assertEquals(404, get("/foobar").statusCode());
         assertEquals(404, getPage(null, "/static/foobar.js").statusCode());
@@ -86,7 +87,7 @@ public final class IndexPageEndToEndTest extends AbstractEndToEndTest {
      * a browser prompt, and nobody else is shown anything of the app.
      */
     @Test
-    public void theIndexPageNeedsAnAdministrator() throws Exception {
+    public void theIndexPageNeedsAnAdministratorTest() throws Exception {
         for (final String refused : Arrays.asList(null, credentials("bob@example.com", PASSWORD),
                 credentials("alice", "nope"))) {
             for (final String path : List.of("/", "/users", "/users/alice", "/foobar")) {
@@ -102,7 +103,7 @@ public final class IndexPageEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void staticFilesAreServedButNotListed() throws Exception {
+    public void staticFilesAreServedButNotListedTest() throws Exception {
         final HttpResponse<String> robots = getPage(null, "/static/robots.txt");
         assertEquals(200, robots.statusCode());
         assertTrue(robots.body().contains("Disallow: /"), robots.body());
@@ -111,18 +112,20 @@ public final class IndexPageEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void theIndexPageLoadsTheBuiltFrontEnd() throws Exception {
+    public void theIndexPageLoadsTheBuiltFrontEndTest() throws Exception {
         final String page = getPage(ADMIN, "/").body();
         if (!Files.exists(Paths.get(VITE_MANIFEST))) {
             assertTrue(page.contains("The front end has not been built"), page);
             return;
         }
+
         final Matcher script = MODULE_SCRIPT.matcher(page);
         assertTrue(script.find(), page);
         final HttpResponse<String> bundle = getPage(null, script.group(1).substring("/jasper".length()));
         assertEquals(200, bundle.statusCode());
         assertTrue(bundle.headers().firstValue("Content-Type").orElse("").contains("javascript"));
         final Matcher stylesheet = STYLESHEET.matcher(page);
+
         assertTrue(stylesheet.find(), page);
         assertEquals(200, getPage(null, stylesheet.group(1).substring("/jasper".length())).statusCode());
     }

@@ -28,9 +28,9 @@ package jasper.components.smtp;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import jakarta.mail.Flags;
-import com.google.common.collect.Maps;
 import jasper.components.agent.Agent;
 import jasper.components.delivery.MailDelivery;
 import jasper.entities.delivery.DeliveryResult;
@@ -122,6 +122,7 @@ public final class LocalDeliveryHook implements MessageHook {
                 agents.putIfAbsent(agent.get(), recipient);
                 continue;
             }
+
             final Optional<Username> user = localAddresses_.toUser(recipient);
             if (user.isPresent()) {
                 localUsers.add(user.get().asString());
@@ -137,6 +138,7 @@ public final class LocalDeliveryHook implements MessageHook {
             LOG.info("Discarded mail submitted by {} from {} to {} ({} bytes): not Jasper users.",
                     submitter, sender, discarded, mail.getSize());
         }
+
         if (localUsers.isEmpty() && agents.isEmpty()) {
             return ACCEPTED;
         }
@@ -163,6 +165,7 @@ public final class LocalDeliveryHook implements MessageHook {
                 }
             });
         }
+
         return result;
     }
 
@@ -210,6 +213,7 @@ public final class LocalDeliveryHook implements MessageHook {
                 .collect(ImmutableList.toImmutableList());
         LOG.info("Delivered mail submitted by {} from {} to {} ({} bytes).",
                 submitter, sender, delivered, message.length);
+
         return ACCEPTED;
     }
 

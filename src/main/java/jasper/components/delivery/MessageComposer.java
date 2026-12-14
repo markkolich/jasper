@@ -26,8 +26,8 @@
 
 package jasper.components.delivery;
 
-import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 import curacao.annotations.Component;
 import curacao.annotations.Injectable;
 import jasper.components.imap.ImapConfig;
@@ -121,18 +121,22 @@ public final class MessageComposer {
             if (!to.isEmpty()) {
                 message.setTo(to);
             }
+
             final List<Address> cc = parseAddressList("cc", request.cc());
             if (!cc.isEmpty()) {
                 message.setCc(cc);
             }
+
             final List<Address> replyTo = parseAddressList("replyTo",
                     (request.replyTo() == null) ? null : ImmutableList.of(request.replyTo()));
             if (!replyTo.isEmpty()) {
                 message.setReplyTo(replyTo);
             }
+
             if (request.subject() != null) {
                 message.setSubject(requireSingleLine("subject", request.subject()));
             }
+
             message.setDate(new Date());
             message.generateMessageId(messageIdDomain_);
             message.setField(new RawField(X_MAILER, JasperVersion.describe()));
@@ -151,9 +155,11 @@ public final class MessageComposer {
                     setBody(content, text, html);
                     mixed.addBodyPart(content);
                 }
+
                 for (final DeliverMessageRequest.Attachment attachment : attachments) {
                     mixed.addBodyPart(attachmentPart(attachment));
                 }
+
                 message.setBody(mixed.build());
             }
 
@@ -268,11 +274,13 @@ public final class MessageComposer {
         if (name == null || !HEADER_NAME.matcher(name).matches()) {
             throw new InvalidMessageException("Invalid header name: " + name);
         }
+
         final String lowerCaseName = name.toLowerCase(Locale.ROOT);
         if (MANAGED_HEADERS.contains(lowerCaseName) || lowerCaseName.startsWith(MANAGED_HEADER_PREFIX)) {
             throw new InvalidMessageException("Header '" + name + "' can't be set through 'headers'; "
                     + "use the dedicated field (from, to, cc, replyTo, subject) or let the server write it.");
         }
+
         final String singleLine = requireSingleLine("header '" + name + "'", StringUtils.defaultString(value));
         // RFC 2047 encode non-ASCII values; the offset accounts for "Name: " on the same line.
         return new RawField(name, EncoderUtil.encodeIfNecessary(singleLine, EncoderUtil.Usage.TEXT_TOKEN,
@@ -285,6 +293,7 @@ public final class MessageComposer {
         if (StringUtils.isBlank(value)) {
             throw new InvalidMessageException("'" + field + "' is required, e.g. \"Home Assistant <ha@home.lan>\".");
         }
+
         try {
             return DefaultAddressParser.DEFAULT.parseMailbox(requireSingleLine(field, value));
         } catch (final ParseException e) {
@@ -298,6 +307,7 @@ public final class MessageComposer {
         if (values == null || values.isEmpty()) {
             return ImmutableList.of();
         }
+
         // Each element may itself be a comma separated list; parse them all as one list.
         final String joined = String.join(", ", values);
         try {
@@ -317,6 +327,7 @@ public final class MessageComposer {
         if (StringUtils.containsAny(value, '\r', '\n')) {
             throw new InvalidMessageException("'" + field + "' must not contain line breaks.");
         }
+
         return value;
     }
 

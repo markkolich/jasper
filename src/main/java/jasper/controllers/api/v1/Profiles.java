@@ -151,6 +151,7 @@ public final class Profiles extends AbstractAdminApiController {
                 serverCertificate_.getSelfSigned().orElse(null));
         // Saved as <username>.mobileconfig, not as the URL's last segment ("mobileconfig").
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION, MobileConfigEntity.contentDisposition(user.username()));
+
         return new MobileConfigEntity(profile.toXml());
     }
 

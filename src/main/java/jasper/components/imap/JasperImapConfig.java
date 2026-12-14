@@ -59,34 +59,6 @@ public final class JasperImapConfig implements ImapConfig {
         validate();
     }
 
-    private void validate() {
-        if (isSslRequired() && !isTlsEnabled()) {
-            throw new JasperException("'jasper.imap.require-ssl' is true but TLS is not enabled; "
-                    + "nobody would be able to log in. Enable 'jasper.imap.tls' or set require-ssl = false.");
-        }
-        if (!isTlsEnabled()) {
-            return;
-        }
-
-        final boolean hasKeystore = getTlsKeystore().isPresent();
-        final boolean hasPem = getTlsCertificates().isPresent() || getTlsPrivateKey().isPresent();
-        if (hasKeystore == hasPem) {
-            throw new JasperException("TLS is enabled: configure exactly one of 'tls.keystore', or "
-                    + "'tls.certificates' + 'tls.private-key'.");
-        }
-        if (hasPem && (getTlsCertificates().isEmpty() || getTlsPrivateKey().isEmpty())) {
-            throw new JasperException("TLS with PEM files needs both 'tls.certificates' and 'tls.private-key'.");
-        }
-
-        for (final Path path : Stream.of(getTlsKeystore(), getTlsCertificates(), getTlsPrivateKey())
-                .flatMap(Optional::stream)
-                .collect(ImmutableList.toImmutableList())) {
-            if (!Files.isReadable(path)) {
-                throw new JasperException("TLS file does not exist or is not readable: " + path);
-            }
-        }
-    }
-
     @Override
     public List<String> getBindAddresses() {
         return config_.getStringList(BIND_PROP);
@@ -147,6 +119,36 @@ public final class JasperImapConfig implements ImapConfig {
     @Override
     public Optional<String> getTlsPassword() {
         return getString(TLS_PASSWORD_PROP);
+    }
+
+    private void validate() {
+        if (isSslRequired() && !isTlsEnabled()) {
+            throw new JasperException("'jasper.imap.require-ssl' is true but TLS is not enabled; "
+                    + "nobody would be able to log in. Enable 'jasper.imap.tls' or set require-ssl = false.");
+        }
+
+        if (!isTlsEnabled()) {
+            return;
+        }
+
+        final boolean hasKeystore = getTlsKeystore().isPresent();
+        final boolean hasPem = getTlsCertificates().isPresent() || getTlsPrivateKey().isPresent();
+        if (hasKeystore == hasPem) {
+            throw new JasperException("TLS is enabled: configure exactly one of 'tls.keystore', or "
+                    + "'tls.certificates' + 'tls.private-key'.");
+        }
+
+        if (hasPem && (getTlsCertificates().isEmpty() || getTlsPrivateKey().isEmpty())) {
+            throw new JasperException("TLS with PEM files needs both 'tls.certificates' and 'tls.private-key'.");
+        }
+
+        for (final Path path : Stream.of(getTlsKeystore(), getTlsCertificates(), getTlsPrivateKey())
+                .flatMap(Optional::stream)
+                .collect(ImmutableList.toImmutableList())) {
+            if (!Files.isReadable(path)) {
+                throw new JasperException("TLS file does not exist or is not readable: " + path);
+            }
+        }
     }
 
     private Optional<String> getString(

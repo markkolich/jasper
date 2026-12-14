@@ -46,6 +46,7 @@ public final class Usernames {
         if (username == null) {
             return Optional.empty();
         }
+
         try {
             return Optional.of(Username.of(username));
         } catch (final IllegalArgumentException e) {

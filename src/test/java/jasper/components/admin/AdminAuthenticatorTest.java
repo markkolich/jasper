@@ -51,22 +51,28 @@ public final class AdminAuthenticatorTest {
     private static final Username ALICE = Username.of("alice");
     private static final String PASSWORD = "secret";
 
-    private final UserRepository users_ = mock(UserRepository.class);
+    private final UserRepository users_;
 
-    private final AdminAuthenticator authenticator_ = new AdminAuthenticator(users_);
+    private final AdminAuthenticator authenticator_;
+
+    public AdminAuthenticatorTest() {
+        users_ = mock(UserRepository.class);
+        authenticator_ = new AdminAuthenticator(users_);
+    }
 
     /**
      * A browser sends the same username and password with every request; only the first is
      * worth a bcrypt check.
      */
     @Test
-    public void sameLoginIsCheckedInFullOnce() {
+    public void sameLoginIsCheckedInFullOnceTest() {
         givenAlice("hash", true, true);
         when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
 
         for (int i = 0; i < 3; i++) {
             assertEquals("alice", authenticator_.authenticate(basic("alice:secret")).orElseThrow().username());
         }
+
         verify(users_, times(1)).isAuthentic(any(), any());
     }
 
@@ -74,7 +80,7 @@ public final class AdminAuthenticatorTest {
      * A username is one account however its capitals are typed, and one remembered login.
      */
     @Test
-    public void sameLoginInOtherCapitalsIsNotCheckedAgain() {
+    public void sameLoginInOtherCapitalsIsNotCheckedAgainTest() {
         givenAlice("hash", true, true);
         when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
 
@@ -88,7 +94,7 @@ public final class AdminAuthenticatorTest {
     }
 
     @Test
-    public void wrongPasswordIsNeverRemembered() {
+    public void wrongPasswordIsNeverRememberedTest() {
         givenAlice("hash", true, true);
         when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
         when(users_.isAuthentic(ALICE, "nope")).thenReturn(Optional.empty());
@@ -104,7 +110,7 @@ public final class AdminAuthenticatorTest {
      * was checked against.
      */
     @Test
-    public void changedPasswordIsCheckedAgain() {
+    public void changedPasswordIsCheckedAgainTest() {
         givenAlice("hash", true, true);
         when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isPresent());
@@ -116,7 +122,7 @@ public final class AdminAuthenticatorTest {
     }
 
     @Test
-    public void rememberedLoginIsNoUseOnceDemotedOrDisabled() {
+    public void rememberedLoginIsNoUseOnceDemotedOrDisabledTest() {
         givenAlice("hash", true, true);
         when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isPresent());
@@ -132,7 +138,7 @@ public final class AdminAuthenticatorTest {
     }
 
     @Test
-    public void usersWhoAreNotAdminsAreRefusedWithTheRightPasswordToo() {
+    public void usersWhoAreNotAdminsAreRefusedWithTheRightPasswordTooTest() {
         givenAlice("hash", true, false);
         when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
 
@@ -140,7 +146,7 @@ public final class AdminAuthenticatorTest {
     }
 
     @Test
-    public void readsTheHeaderAsBrowsersSendIt() {
+    public void readsTheHeaderAsBrowsersSendItTest() {
         givenAlice("hash", true, true);
         when(users_.isAuthentic(ALICE, "a:b:c")).thenReturn(Optional.of(ALICE));
 
@@ -150,11 +156,12 @@ public final class AdminAuthenticatorTest {
     }
 
     @Test
-    public void anythingElseIsNobody() {
+    public void anythingElseIsNobodyTest() {
         for (final String authorization : Arrays.asList(null, "", "Basic", "Basic ", "Basic !!!", "Bearer abc",
                 basic("no colon"), basic("a@b@c:secret"), basic(":secret"))) {
             assertTrue(authenticator_.authenticate(authorization).isEmpty(), authorization);
         }
+
         verify(users_, never()).isAuthentic(any(), any());
     }
 

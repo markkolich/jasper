@@ -36,9 +36,9 @@ import java.util.Map;
  * Body of {@code POST /api/v1/messages}: a message described as JSON, which the server
  * composes into MIME and delivers.
  *
- * <p>{@code deliverTo} is the envelope: the users and mailboxes the message is put in.
- * {@code to} and {@code cc} are only the headers recipients see, like SMTP's envelope vs.
- * headers, so a message can be delivered to {@code mark}'s INBOX while addressed to anyone.
+ * <p>{@code deliverTo}: the envelope: the users and mailboxes the message is put in. {@code to} and
+ * {@code cc} are only the headers recipients see, like SMTP's envelope vs. headers, so a message
+ * can be delivered to {@code mark}'s INBOX while addressed to anyone.
  */
 public record DeliverMessageRequest(
         List<DeliveryTarget> deliverTo,

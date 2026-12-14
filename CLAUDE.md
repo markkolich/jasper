@@ -193,7 +193,12 @@ the pages load from it with hot module replacement.
 
 ## Code Style
 
-Checkstyle (`build/checkstyle/config.xml`) and PMD (`build/pmd/ruleset.xml`)
-run in `mvn package`, compiler warnings are errors. Notably: `final` params/locals, member
-fields end in `_`, non-exception classes are `final`, method/record parameters start on a new
-line, license header on every `.java` file.
+Checkstyle and PMD run in `mvn package` with the rules from `kolich-build-config`, which
+kolich-parent wires in; compiler warnings are errors. The style those rules enforce, and the parts
+of it no rule can check, are written down in `CODESTYLE.md` at the root of kolich-parent: read it
+before writing new code. Notably: `final` params/locals, member fields end in `_` and are assigned
+in a constructor, every class is `final` or `abstract`, parameters start on a new line one per
+line, public methods come before private ones, a method that can return null is `@Nullable`,
+Javadoc is written in prose without `@param` or `@return` tags, streams collect into Guava's
+immutable collections, test method names end in `Test`, and every `.java` file carries the
+license header.

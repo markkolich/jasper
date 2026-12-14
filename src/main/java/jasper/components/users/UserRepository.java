@@ -51,35 +51,35 @@ public interface UserRepository extends Authenticator, Authorizator {
     List<User> getUsers();
 
     Optional<User> getUser(
-            Username username);
+            final Username username);
 
     /**
      * Adds a new user; fails if one with the same username already exists.
      */
     void create(
-            User user);
+            final User user);
 
     /**
      * Replaces an existing user, matched by username.
      */
     void update(
-            User user);
+            final User user);
 
     void delete(
-            Username username);
+            final Username username);
 
     /**
      * Narrows {@link Authenticator#isAuthentic} to throw nothing: users are in memory.
      */
     @Override
     Optional<Username> isAuthentic(
-            Username username,
-            CharSequence password);
+            final Username username,
+            final CharSequence password);
 
     /**
      * When the user last logged in successfully, since the server started.
      */
     Optional<Instant> getLastLogin(
-            Username username);
+            final Username username);
 
 }

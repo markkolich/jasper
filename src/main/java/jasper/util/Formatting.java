@@ -58,12 +58,14 @@ public final class Formatting {
         if (bytes < KILOBYTE) {
             return bytes + " bytes";
         }
+
         double value = bytes;
         int unit = 0;
         while (value >= KILOBYTE && unit < BYTE_UNITS.length - 1) {
             value /= KILOBYTE;
             unit++;
         }
+
         return String.format(Locale.US, "%.1f %s", value, BYTE_UNITS[unit]);
     }
 
@@ -96,6 +98,7 @@ public final class Formatting {
         } else if (hours > 0) {
             return plural(hours, "hour") + ", " + plural(minutes, "minute");
         }
+
         return plural(minutes, "minute");
     }
 

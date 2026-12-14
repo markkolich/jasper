@@ -26,6 +26,7 @@
 
 package jasper;
 
+import com.google.common.collect.Maps;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -34,7 +35,6 @@ import org.xml.sax.InputSource;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.StringReader;
 import java.util.Base64;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -77,19 +77,20 @@ public final class MailProfiles {
         factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
         final Document document = factory.newDocumentBuilder().parse(new InputSource(new StringReader(mobileconfig)));
 
-        // plist > dict > (key PayloadContent, array > dict, dict, ...)
+        // The document nests as plist > dict > (key PayloadContent, array > dict, dict, ...).
         final Node payloads = document.getElementsByTagName("array").item(0);
         for (Node node = payloads.getFirstChild(); node != null; node = node.getNextSibling()) {
             if (node instanceof Element payload && payloadType.equals(values(payload).get("PayloadType"))) {
                 return Optional.of(values(payload));
             }
         }
+
         return Optional.empty();
     }
 
     private static Map<String, String> values(
             final Element dict) {
-        final Map<String, String> values = new LinkedHashMap<>();
+        final Map<String, String> values = Maps.newLinkedHashMap();
         String key = null;
         for (Node node = dict.getFirstChild(); node != null; node = node.getNextSibling()) {
             if (!(node instanceof Element element)) {
@@ -101,6 +102,7 @@ public final class MailProfiles {
                 values.put(key, ("true".equals(tag) || "false".equals(tag)) ? tag : element.getTextContent());
             }
         }
+
         return values;
     }
 

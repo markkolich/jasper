@@ -39,15 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class MobileConfigTest {
 
-    private static MobileConfig profile(
-            final String username,
-            final String accountName) {
-        return new MobileConfig("mail.example.com", username, accountName, username + "@example.com", 1993, 1465,
-                true, null);
-    }
-
     @Test
-    public void describesTheAccount() throws Exception {
+    public void describesTheAccountTest() throws Exception {
         final Map<String, String> account = MailProfiles.accountPayload(profile("mark", "Mark").toXml());
 
         assertEquals("com.apple.mail.managed", account.get("PayloadType"));
@@ -66,7 +59,7 @@ public final class MobileConfigTest {
     }
 
     @Test
-    public void withoutTlsSaysSo() throws Exception {
+    public void withoutTlsSaysSoTest() throws Exception {
         final Map<String, String> account = MailProfiles.accountPayload(
                 new MobileConfig("localhost", "mark", "Mark", "mark@localhost", 1143, 1587, false, null).toXml());
 
@@ -79,7 +72,7 @@ public final class MobileConfigTest {
      * the mail account.
      */
     @Test
-    public void carriesTheCertificateWhenGivenOne() throws Exception {
+    public void carriesTheCertificateWhenGivenOneTest() throws Exception {
         final byte[] certificate = new byte[600];
         new Random(42).nextBytes(certificate);
         final String xml = new MobileConfig("mail.example.com", "mark", "Mark", "mark@example.com", 1993, 1465,
@@ -96,7 +89,7 @@ public final class MobileConfigTest {
      * A full name is whatever an administrator typed: it must come out as text, not markup.
      */
     @Test
-    public void escapesWhatItIsGiven() throws Exception {
+    public void escapesWhatItIsGivenTest() throws Exception {
         final String name = "Mark <b>&</b> \"Sons\" O'Neil";
         final String xml = profile("mark", name).toXml();
 
@@ -109,7 +102,7 @@ public final class MobileConfigTest {
      * these identifiers.
      */
     @Test
-    public void identifiersAreStablePerUserAndServer() throws Exception {
+    public void identifiersAreStablePerUserAndServerTest() throws Exception {
         final Map<String, String> first = MailProfiles.accountPayload(profile("mark", "Mark").toXml());
         final Map<String, String> again = MailProfiles.accountPayload(profile("mark", "Mark S.").toXml());
         final Map<String, String> other = MailProfiles.accountPayload(profile("alice", "Alice").toXml());
@@ -117,6 +110,13 @@ public final class MobileConfigTest {
         assertEquals(first.get("PayloadUUID"), again.get("PayloadUUID"));
         assertEquals(first.get("PayloadIdentifier"), again.get("PayloadIdentifier"));
         assertNotEquals(first.get("PayloadUUID"), other.get("PayloadUUID"));
+    }
+
+    private static MobileConfig profile(
+            final String username,
+            final String accountName) {
+        return new MobileConfig("mail.example.com", username, accountName, username + "@example.com", 1993, 1465,
+                true, null);
     }
 
 }

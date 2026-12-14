@@ -76,7 +76,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void statusReportsSmtpListener() throws Exception {
+    public void statusReportsSmtpListenerTest() throws Exception {
         final JsonNode smtp = getJson("/status").path("smtp");
 
         assertTrue(smtpPort_ > 0);
@@ -86,7 +86,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void mailIsRefusedWithoutLogin() throws Exception {
+    public void mailIsRefusedWithoutLoginTest() throws Exception {
         final AuthenticatingSMTPClient client = connect();
         try {
             assertFalse(client.setSender("alice@localhost"));
@@ -97,7 +97,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void wrongPasswordIsRejected() throws Exception {
+    public void wrongPasswordIsRejectedTest() throws Exception {
         final AuthenticatingSMTPClient client = connect();
         try {
             assertFalse(client.auth(AUTH_METHOD.PLAIN, ALICE, "not-the-password"));
@@ -116,7 +116,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * at a local domain; either way the message lands in their INBOX, as received by the server.
      */
     @Test
-    public void mailToUsersIsDeliveredToTheirInboxes() throws Exception {
+    public void mailToUsersIsDeliveredToTheirInboxesTest() throws Exception {
         final String subject = "Hello over SMTP " + System.nanoTime();
         final long aliceBefore = countMessages(ALICE, INBOX);
         final long bobBefore = countMessages(BOB, INBOX);
@@ -149,7 +149,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * A recipient with no domain is read as {@code @localhost}, a local domain by default.
      */
     @Test
-    public void recipientWithoutDomainIsLocal() throws Exception {
+    public void recipientWithoutDomainIsLocalTest() throws Exception {
         final long before = countMessages(ALICE, INBOX);
 
         final AuthenticatingSMTPClient client = login(BOB);
@@ -168,7 +168,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * and dropped. That includes a username at a domain that isn't local.
      */
     @Test
-    public void mailToOtherAddressesIsAcceptedAndDiscarded() throws Exception {
+    public void mailToOtherAddressesIsAcceptedAndDiscardedTest() throws Exception {
         final long aliceBefore = totalMessages(ALICE);
         final long bobBefore = totalMessages(BOB);
 
@@ -191,7 +191,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * the original, and delivers the message itself nowhere.
      */
     @Test
-    public void jasperRepliesToTheSender() throws Exception {
+    public void jasperRepliesToTheSenderTest() throws Exception {
         final String subject = "Hello Jasper " + System.nanoTime();
         final String messageId = "<" + System.nanoTime() + "@localhost>";
         final long aliceBefore = totalMessages(ALICE);
@@ -223,7 +223,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * be anyone. A user whose username is an address is written to at that address.
      */
     @Test
-    public void jasperRepliesToTheLoginNotTheFromAddress() throws Exception {
+    public void jasperRepliesToTheLoginNotTheFromAddressTest() throws Exception {
         final String subject = "Pretending to be Alice " + System.nanoTime();
         final long aliceBefore = totalMessages(ALICE);
         final long bobBefore = totalMessages(BOB);
@@ -246,7 +246,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * answer each other for ever; and {@code jasper} at a domain that isn't local is nobody.
      */
     @Test
-    public void jasperLeavesAutomaticMailUnanswered() throws Exception {
+    public void jasperLeavesAutomaticMailUnansweredTest() throws Exception {
         final long aliceBefore = totalMessages(ALICE);
 
         final AuthenticatingSMTPClient client = login(ALICE);
@@ -268,7 +268,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * the message reached nobody.
      */
     @Test
-    public void fullMailboxIsReportedWhenNobodyGotTheMessage() throws Exception {
+    public void fullMailboxIsReportedWhenNobodyGotTheMessageTest() throws Exception {
         setMessageQuota(BOB, totalMessages(BOB));
         try {
             final long aliceBefore = countMessages(ALICE, INBOX);
@@ -296,7 +296,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * The size limit applies to what is actually sent, whatever the client declared up front.
      */
     @Test
-    public void oversizedMessageIsRefusedAndNotDelivered() throws Exception {
+    public void oversizedMessageIsRefusedAndNotDeliveredTest() throws Exception {
         final long before = countMessages(ALICE, INBOX);
         final String line = "x".repeat(998) + "\r\n";
         final String tooBig = rfc822("Too big") + line.repeat((int) (MAX_MESSAGE_SIZE_BYTES / line.length()) + 1);
@@ -322,7 +322,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * it was written (SMTP doubles the dot on the wire, as "." alone ends the message).
      */
     @Test
-    public void severalMessagesOnOneConnectionArriveIntact() throws Exception {
+    public void severalMessagesOnOneConnectionArriveIntactTest() throws Exception {
         final String first = "First of two " + System.nanoTime();
         final String second = "Second of two " + System.nanoTime();
 
@@ -341,7 +341,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void disabledUserCannotLogIn() throws Exception {
+    public void disabledUserCannotLogInTest() throws Exception {
         createUser("dora");
         setEnabled("dora", false);
 
@@ -360,7 +360,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * closed.
      */
     @Test
-    public void openConnectionsEndWhenTheAccountChanges() throws Exception {
+    public void openConnectionsEndWhenTheAccountChangesTest() throws Exception {
         final long before = countMessages(ALICE, INBOX);
 
         createUser("sam");
@@ -390,13 +390,14 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
      * Guessing passwords costs a new connection every few tries.
      */
     @Test
-    public void connectionIsClosedAfterRepeatedFailedLogins() throws Exception {
+    public void connectionIsClosedAfterRepeatedFailedLoginsTest() throws Exception {
         final AuthenticatingSMTPClient client = connect();
         try {
             for (int attempt = 1; attempt <= MAX_FAILED_LOGINS; attempt++) {
                 assertFalse(client.auth(AUTH_METHOD.PLAIN, ALICE, "wrong-" + attempt));
                 assertEquals(AUTHENTICATION_FAILED, client.getReplyCode(), client.getReplyString());
             }
+
             assertThrows(IOException.class, () -> client.auth(AUTH_METHOD.PLAIN, ALICE, PASSWORD));
         } finally {
             client.disconnect();
@@ -437,6 +438,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
         client.setDefaultTimeout(SOCKET_TIMEOUT_MS);
         client.connect("127.0.0.1", smtpPort_);
         assertTrue(client.elogin("client.example.com"), client.getReplyString());
+
         return client;
     }
 
@@ -450,6 +452,7 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
             final String password) throws Exception {
         final AuthenticatingSMTPClient client = connect();
         assertTrue(client.auth(AUTH_METHOD.PLAIN, username, password), client.getReplyString());
+
         return client;
     }
 

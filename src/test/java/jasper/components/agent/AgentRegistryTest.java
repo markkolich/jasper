@@ -54,13 +54,16 @@ import static org.mockito.Mockito.when;
 public final class AgentRegistryTest {
 
     @Test
-    public void agentNamesAreReservedAloneAndAtLocalDomains() {
+    public void agentNamesAreReservedAloneAndAtLocalDomainsTest() {
         final AgentRegistry agents = newRegistry();
 
-        assertEquals(List.of("jasper"), agents.getAgents().stream().map(Agent::getName).toList());
+        assertEquals(List.of("jasper"), agents.getAgents().stream()
+                .map(Agent::getName)
+                .collect(ImmutableList.toImmutableList()));
         for (final String reserved : List.of("jasper", "JASPER", "jasper@localhost", "jasper@mail.example.com")) {
             assertTrue(agents.isReserved(Username.of(reserved)), reserved);
         }
+
         for (final String free : List.of("jasper@example.org", "jasper2", "mark", "mark@localhost")) {
             assertFalse(agents.isReserved(Username.of(free)), free);
         }
@@ -70,7 +73,7 @@ public final class AgentRegistryTest {
      * A configured user with an agent's address stops the server from starting, and says why.
      */
     @Test
-    public void configuredUserCannotHaveAnAgentsAddress() {
+    public void configuredUserCannotHaveAnAgentsAddressTest() {
         for (final String username : List.of("Jasper", "jasper@mail.example.com")) {
             final JasperException e = assertThrows(JasperException.class, () -> newRegistry(username));
             assertTrue(e.getMessage().contains("'" + username.toLowerCase(Locale.ROOT) + "' in 'jasper.users'"),
@@ -83,12 +86,13 @@ public final class AgentRegistryTest {
      * stops the server from starting.
      */
     @Test
-    public void agentNamesMustBeAddressable() {
+    public void agentNamesMustBeAddressableTest() {
         for (final String name : List.of("Digest", "two words", "a@b", "")) {
             assertThrows(JasperException.class, () -> new AgentRegistry(mock(UserRepository.class),
                     new LocalAddresses(mock(UserRepository.class), ImmutableSet.of("localhost")),
                     List.of(new NamedAgent(name))), name);
         }
+
         assertThrows(IllegalArgumentException.class, () -> new AgentRegistry(mock(UserRepository.class),
                 new LocalAddresses(mock(UserRepository.class), ImmutableSet.of("localhost")),
                 List.of(new NamedAgent("digest"), new NamedAgent("digest"))));
@@ -102,6 +106,7 @@ public final class AgentRegistryTest {
                 .collect(ImmutableList.toImmutableList()));
         final SmtpConfig smtpConfig = mock(SmtpConfig.class);
         when(smtpConfig.getLocalDomains()).thenReturn(ImmutableSet.of("localhost", "mail.example.com"));
+
         return new AgentRegistry(users, smtpConfig, mock(ImapConfig.class), mock(MessageComposer.class),
                 mock(MailDelivery.class));
     }

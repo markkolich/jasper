@@ -79,7 +79,8 @@ public final class SmtpSubmissionServer extends AbstractConfigurableAsyncServer 
     /**
      * A listener that still needs its file system and configuration before {@code init()}.
      *
-     * @param sslRequired when true, {@code AUTH} isn't offered until the connection is encrypted
+     * <p>{@code sslRequired}: when true, {@code AUTH} isn't offered until the connection is
+     * encrypted.
      */
     public SmtpSubmissionServer(
             final MetricFactory metricFactory,

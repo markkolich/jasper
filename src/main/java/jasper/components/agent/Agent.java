@@ -61,8 +61,8 @@ public interface Agent {
      * with the other agents; don't change it.
      */
     void onMessage(
-            Username submitter,
-            MailAddress address,
-            byte[] message) throws Exception;
+            final Username submitter,
+            final MailAddress address,
+            final byte[] message) throws Exception;
 
 }

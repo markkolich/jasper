@@ -106,17 +106,9 @@ public abstract class AbstractEndToEndTest {
         if (server_ != null) {
             server_.stop();
         }
+
         System.clearProperty("config.resource");
         ConfigFactory.invalidateCaches();
-    }
-
-    private static int firstPort(
-            final JsonNode listenAddresses) {
-        if (listenAddresses.isEmpty()) {
-            return 0;
-        }
-        final String address = listenAddresses.get(0).asText();
-        return Integer.parseInt(address.substring(address.lastIndexOf(':') + 1));
     }
 
     protected static String rfc822(
@@ -137,6 +129,7 @@ public abstract class AbstractEndToEndTest {
         final HttpResponse<String> response = post(
                 "/users/" + username + "/mailboxes/" + mailbox + "/messages", RFC822, rfc822(subject));
         assertEquals(201, response.statusCode(), response.body());
+
         return MAPPER.readTree(response.body());
     }
 
@@ -151,6 +144,7 @@ public abstract class AbstractEndToEndTest {
                 return m.path("messages").asLong();
             }
         }
+
         throw new AssertionError("No mailbox: " + mailbox);
     }
 
@@ -160,6 +154,7 @@ public abstract class AbstractEndToEndTest {
         for (final JsonNode mailbox : getJson("/users/" + user + "/mailboxes").path("mailboxes")) {
             total += mailbox.path("messages").asLong();
         }
+
         return total;
     }
 
@@ -197,6 +192,7 @@ public abstract class AbstractEndToEndTest {
         } else {
             request.header("Content-Type", contentType).method(method, HttpRequest.BodyPublishers.ofString(body));
         }
+
         return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
@@ -221,16 +217,6 @@ public abstract class AbstractEndToEndTest {
         final String root = apiBaseUri_.substring(0, apiBaseUri_.length() - "/api/v1".length());
         return HTTP.send(authorize(HttpRequest.newBuilder(URI.create(root + path)), credentials).build(),
                 HttpResponse.BodyHandlers.ofString());
-    }
-
-    private static HttpRequest.Builder authorize(
-            final HttpRequest.Builder request,
-            @Nullable final String credentials) {
-        if (credentials != null) {
-            request.header("Authorization", "Basic "
-                    + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8)));
-        }
-        return request;
     }
 
     protected HttpResponse<String> get(
@@ -262,7 +248,29 @@ public abstract class AbstractEndToEndTest {
             final String path) throws Exception {
         final HttpResponse<String> response = get(path);
         assertEquals(200, response.statusCode(), response.body());
+
         return MAPPER.readTree(response.body());
+    }
+
+    private static int firstPort(
+            final JsonNode listenAddresses) {
+        if (listenAddresses.isEmpty()) {
+            return 0;
+        }
+
+        final String address = listenAddresses.get(0).asText();
+        return Integer.parseInt(address.substring(address.lastIndexOf(':') + 1));
+    }
+
+    private static HttpRequest.Builder authorize(
+            final HttpRequest.Builder request,
+            @Nullable final String credentials) {
+        if (credentials != null) {
+            request.header("Authorization", "Basic "
+                    + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8)));
+        }
+
+        return request;
     }
 
 }

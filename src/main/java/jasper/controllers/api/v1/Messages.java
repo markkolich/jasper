@@ -31,6 +31,7 @@ import curacao.annotations.Injectable;
 import curacao.annotations.Route;
 import curacao.annotations.parameters.RequestBody;
 import curacao.annotations.parameters.convenience.ContentType;
+import jakarta.mail.Flags;
 import jasper.components.JasperJacksonObjectMapper;
 import jasper.components.delivery.MailDelivery;
 import jasper.components.delivery.MessageComposer;
@@ -41,7 +42,6 @@ import jasper.entities.api.response.v1.DeliverMessageResponse;
 import jasper.entities.delivery.DeliveryResult;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.delivery.InvalidMessageException;
-import jakarta.mail.Flags;
 import org.apache.james.mime4j.dom.Message;
 import org.apache.james.mime4j.message.DefaultMessageWriter;
 
@@ -112,6 +112,7 @@ public final class Messages extends AbstractApiController {
             throw new InvalidMessageException("'deliverTo' must list at least one target, e.g. "
                     + "[{\"user\": \"mark\"}] (mailbox defaults to INBOX).");
         }
+
         final Flags flags = MailDelivery.parseFlags(request.flags());
 
         final Message message = messageComposer_.compose(request);
@@ -132,6 +133,7 @@ public final class Messages extends AbstractApiController {
         } else {
             status = SC_MULTI_STATUS;
         }
+
         return status(status, new DeliverMessageResponse(message.getMessageId(), bytes.length, deliveries));
     }
 

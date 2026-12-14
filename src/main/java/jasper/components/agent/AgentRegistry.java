@@ -70,16 +70,6 @@ public final class AgentRegistry {
                 messageComposer, mailDelivery, homeDomain(smtpConfig, imapConfig));
     }
 
-    /**
-     * The domain Jasper's agents are shown at, and write from when they start a conversation: the
-     * first local domain, or the server's name when there is none.
-     */
-    public static String homeDomain(
-            final SmtpConfig smtpConfig,
-            final ImapConfig imapConfig) {
-        return smtpConfig.getLocalDomains().stream().findFirst().orElse(imapConfig.getHelloName());
-    }
-
     private AgentRegistry(
             final UserRepository userRepository,
             final LocalAddresses localAddresses,
@@ -104,6 +94,16 @@ public final class AgentRegistry {
                         + "Jasper's own mail agents, which are built in; give that user another username.");
             }
         }
+    }
+
+    /**
+     * The domain Jasper's agents are shown at, and write from when they start a conversation: the
+     * first local domain, or the server's name when there is none.
+     */
+    public static String homeDomain(
+            final SmtpConfig smtpConfig,
+            final ImapConfig imapConfig) {
+        return smtpConfig.getLocalDomains().stream().findFirst().orElse(imapConfig.getHelloName());
     }
 
     /**
@@ -147,6 +147,7 @@ public final class AgentRegistry {
                         + "'; an agent's name must be lower case and fit before the @ of an address.");
             }
         }
+
         return Maps.uniqueIndex(agents, Agent::getName);
     }
 

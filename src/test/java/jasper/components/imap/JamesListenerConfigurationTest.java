@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public final class JamesListenerConfigurationTest {
 
     @Test
-    public void acceptsAnAddressOrHostNameWithAPort() {
+    public void acceptsAnAddressOrHostNameWithAPortTest() {
         final List<String> valid = List.of("127.0.0.1:1143", "0.0.0.0:993", "mail.example.com:1587", "127.0.0.1:0");
         for (final String bindAddress : valid) {
             assertDoesNotThrow(() -> JamesListenerConfiguration.checkBindAddress(bindAddress), bindAddress);
@@ -49,7 +49,7 @@ public final class JamesListenerConfigurationTest {
      * Each of these would otherwise fail inside JAMES with an exception that doesn't say why.
      */
     @Test
-    public void refusesWhatJamesCannotParse() {
+    public void refusesWhatJamesCannotParseTest() {
         for (final String bindAddress : List.of("127.0.0.1", "1143", ":1143", "127.0.0.1:", "127.0.0.1:imap",
                 "[::1]:1143", "::1:1143", "127.0.0.1: 1143", "")) {
             final JasperException e = assertThrows(JasperException.class,

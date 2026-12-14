@@ -27,18 +27,18 @@
 package jasper;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
 import org.apache.commons.net.imap.IMAPClient;
 import org.junit.jupiter.api.Test;
 
 import java.net.http.HttpResponse;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -72,7 +72,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void statusReportsImapListenerAndUsers() throws Exception {
+    public void statusReportsImapListenerAndUsersTest() throws Exception {
         final JsonNode status = getJson("/status");
 
         assertEquals(2, status.path("users").asInt());
@@ -84,16 +84,16 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void defaultMailboxesAreProvisioned() throws Exception {
+    public void defaultMailboxesAreProvisionedTest() throws Exception {
         final JsonNode mailboxes = getJson("/users/bob@example.com/mailboxes").path("mailboxes");
 
-        final List<String> names = new ArrayList<>();
+        final List<String> names = Lists.newArrayList();
         mailboxes.forEach(m -> names.add(m.path("name").asText()));
         assertTrue(names.containsAll(List.of("INBOX", "Sent", "Drafts", "Trash", "Junk", "Archive")), names::toString);
     }
 
     @Test
-    public void unknownUserIsNotFound() throws Exception {
+    public void unknownUserIsNotFoundTest() throws Exception {
         final HttpResponse<String> response = get("/users/mallory/mailboxes");
 
         assertEquals(404, response.statusCode());
@@ -105,7 +105,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
      * username isn't an address sends as that username at the first local domain.
      */
     @Test
-    public void mobileconfigDescribesTheAccount() throws Exception {
+    public void mobileconfigDescribesTheAccountTest() throws Exception {
         final HttpResponse<String> response = get("/users/alice/mobileconfig");
         assertEquals(200, response.statusCode(), response.body());
         assertEquals("application/x-apple-aspen-config; charset=utf-8",
@@ -143,12 +143,12 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void tlsReloadIsRejectedWhenTlsIsDisabled() throws Exception {
+    public void tlsReloadIsRejectedWhenTlsIsDisabledTest() throws Exception {
         assertEquals(409, post("/tls/reload", "").statusCode());
     }
 
     @Test
-    public void wrongPasswordIsRejected() throws Exception {
+    public void wrongPasswordIsRejectedTest() throws Exception {
         final IMAPClient client = connect();
         try {
             assertFalse(client.login("alice", "not-the-password"));
@@ -158,7 +158,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void messageAppendedOverHttpIsVisibleOverImap() throws Exception {
+    public void messageAppendedOverHttpIsVisibleOverImapTest() throws Exception {
         final String subject = "Hello from the HTTP API " + System.nanoTime();
         final JsonNode appended = appendMessage("alice", "Archive", subject);
         assertEquals("Archive", appended.path("mailbox").asText());
@@ -186,7 +186,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void messageAppendedOverImapIsCountedOverHttp() throws Exception {
+    public void messageAppendedOverImapIsCountedOverHttpTest() throws Exception {
         final IMAPClient client = connect();
         try {
             assertTrue(client.login("alice", PASSWORD), client.getReplyString());
@@ -206,7 +206,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
      * new messages the moment they land, via the JAMES event bus.
      */
     @Test
-    public void idlingSessionIsNotifiedOfNewMail() throws Exception {
+    public void idlingSessionIsNotifiedOfNewMailTest() throws Exception {
         try (ImapConnection imap = ImapConnection.plain(imapPort_)) {
             assertTrue(imap.getGreeting().startsWith("* OK"));
             imap.ok("a1", "LOGIN bob@example.com " + PASSWORD);
@@ -228,7 +228,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
      * send. INBOX has none (RFC 6154 defines no INBOX attribute).
      */
     @Test
-    public void plainListIncludesSpecialUseAttributes() throws Exception {
+    public void plainListIncludesSpecialUseAttributesTest() throws Exception {
         try (ImapConnection imap = ImapConnection.plain(imapPort_)) {
             imap.ok("a1", "LOGIN alice " + PASSWORD);
             final Map<String, String> attributes = listAttributes(imap.ok("a2", "LIST \"\" \"*\""));
@@ -241,7 +241,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void specialUseSelectionOptionListsOnlySpecialUseMailboxes() throws Exception {
+    public void specialUseSelectionOptionListsOnlySpecialUseMailboxesTest() throws Exception {
         try (ImapConnection imap = ImapConnection.plain(imapPort_)) {
             imap.ok("a1", "LOGIN alice " + PASSWORD);
             final Map<String, String> attributes = listAttributes(imap.ok("a2", "LIST (SPECIAL-USE) \"\" \"*\""));
@@ -251,7 +251,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void specialUseReturnOptionIncludesSpecialUseAttributes() throws Exception {
+    public void specialUseReturnOptionIncludesSpecialUseAttributesTest() throws Exception {
         try (ImapConnection imap = ImapConnection.plain(imapPort_)) {
             imap.ok("a1", "LOGIN alice " + PASSWORD);
             final Map<String, String> attributes =
@@ -267,7 +267,7 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
      * attribute names differ ("\Inbox", "\Spam").
      */
     @Test
-    public void xlistUsesLegacyAttributeNames() throws Exception {
+    public void xlistUsesLegacyAttributeNamesTest() throws Exception {
         try (ImapConnection imap = ImapConnection.plain(imapPort_)) {
             imap.ok("a1", "LOGIN alice " + PASSWORD);
             final Map<String, String> attributes = listAttributes(imap.ok("a2", "XLIST \"\" \"*\""));
@@ -279,8 +279,8 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     }
 
     @Test
-    public void mailboxListingReportsSpecialUse() throws Exception {
-        final Map<String, String> specialUse = new HashMap<>();
+    public void mailboxListingReportsSpecialUseTest() throws Exception {
+        final Map<String, String> specialUse = Maps.newHashMap();
         getJson("/users/alice/mailboxes").path("mailboxes").forEach(m ->
                 specialUse.put(m.path("name").asText(), m.path("specialUse").asText(null)));
 
@@ -296,13 +296,14 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
      */
     private static Map<String, String> listAttributes(
             final List<String> lines) {
-        final Map<String, String> attributes = new HashMap<>();
+        final Map<String, String> attributes = Maps.newHashMap();
         for (final String line : lines) {
             final Matcher matcher = LIST_RESPONSE.matcher(line);
             if (matcher.matches()) {
                 attributes.put(matcher.group(2), matcher.group(1));
             }
         }
+
         return attributes;
     }
 
@@ -311,13 +312,14 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
         return attributes.entrySet().stream()
                 .filter(e -> SPECIAL_USE.values().stream().anyMatch(a -> e.getValue().contains(a)))
                 .map(Map.Entry::getKey)
-                .collect(Collectors.toSet());
+                .collect(ImmutableSet.toImmutableSet());
     }
 
     private IMAPClient connect() throws Exception {
         final IMAPClient client = new IMAPClient();
         client.setDefaultTimeout(SOCKET_TIMEOUT_MS);
         client.connect("127.0.0.1", imapPort_);
+
         return client;
     }
 

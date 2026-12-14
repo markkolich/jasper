@@ -88,6 +88,7 @@ public abstract class AbstractApiController {
         if (contentType == null) {
             return false;
         }
+
         try {
             return MediaType.parse(contentType).withoutParameters().equals(expected.withoutParameters());
         } catch (final IllegalArgumentException e) {

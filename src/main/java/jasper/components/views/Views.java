@@ -153,6 +153,7 @@ public final class Views {
                     (quota.storageLimitBytes() == null) ? UNLIMITED : Formatting.bytes(quota.storageLimitBytes()),
                     userAccountManager_.getConnections(user).size()));
         }
+
         final List<View.AgentRow> agents = agentRegistry_.getAgents().stream()
                 .map(agent -> new View.AgentRow(agent.getName(), agent.getName() + "@" + homeDomain))
                 .collect(ImmutableList.toImmutableList());
@@ -183,6 +184,10 @@ public final class Views {
                         .collect(ImmutableList.toImmutableList()));
     }
 
+    public View.Diagnostics diagnostics() throws Exception {
+        return new View.Diagnostics(diagnosticsServer(), diagnosticsMail(), diagnosticsJvm(), metrics());
+    }
+
     private static List<String> toStrings(
             final List<InetSocketAddress> addresses) {
         return addresses.stream()
@@ -194,6 +199,7 @@ public final class Views {
             final QuotaUsage quota) {
         final Long storageLimit = quota.storageLimitBytes();
         final Long messagesLimit = quota.messagesLimit();
+
         return new View.Quota(
                 Formatting.bytes(quota.storageUsedBytes()),
                 (storageLimit == null) ? UNLIMITED : Formatting.bytes(storageLimit),
@@ -213,6 +219,7 @@ public final class Views {
         } else if (limit == 0) {
             return 100;
         }
+
         return (int) Math.min(100, used * 100 / limit);
     }
 
@@ -227,17 +234,20 @@ public final class Views {
                 connection.isEncrypted());
     }
 
-    public View.Diagnostics diagnostics() throws Exception {
-        return new View.Diagnostics(diagnosticsServer(), diagnosticsMail(), diagnosticsJvm(), metrics());
-    }
-
     private List<View.Row> diagnosticsServer() {
         final BuildVersion build = BuildVersion.getInstance();
         final String agents = agentRegistry_.getAgents().stream()
                 .map(agent -> agent.getName() + "@")
                 .collect(Collectors.joining(", "));
-        final String tls = !imapConfig_.isTlsEnabled() ? "Off"
-                : imapConfig_.isSslRequired() ? "On, required before a password" : "On, not required";
+        final String tls;
+        if (!imapConfig_.isTlsEnabled()) {
+            tls = "Off";
+        } else if (imapConfig_.isSslRequired()) {
+            tls = "On, required before a password";
+        } else {
+            tls = "On, not required";
+        }
+
         return ImmutableList.of(
                 new View.Row("Version", build.getVersion() + " (build " + build.getBuildNumber() + ", built "
                         + build.getTimestamp() + ")"),
@@ -261,8 +271,10 @@ public final class Views {
             bytes += usage.storageUsedBytes();
             mailboxes += userAccountManager_.getMailboxes(user).size();
         }
+
         final long admins = users.stream().filter(User::admin).count();
         final long disabled = users.stream().filter(user -> !user.enabled()).count();
+
         return ImmutableList.of(
                 new View.Row("Users", count(users.size()) + " (" + Formatting.plural(admins, "administrator")
                         + ", " + count(disabled) + " disabled)"),
@@ -294,6 +306,7 @@ public final class Views {
             rows.add(new View.Row("Buffers, " + pool.getName(), count(pool.getCount()) + " using "
                     + Formatting.bytes(pool.getMemoryUsed())));
         }
+
         rows.add(new View.Row("Threads", count(threads.getThreadCount()) + " (" + count(threads.getDaemonThreadCount())
                 + " daemon, peak " + count(threads.getPeakThreadCount()) + ")"));
         rows.add(new View.Row("Classes", count(classes.getLoadedClassCount()) + " loaded ("
@@ -302,6 +315,7 @@ public final class Views {
             rows.add(new View.Row("Garbage collector, " + gc.getName(), count(gc.getCollectionCount())
                     + " collections, " + count(gc.getCollectionTime()) + " ms in all"));
         }
+
         return rows.build();
     }
 
@@ -317,6 +331,7 @@ public final class Views {
                 metrics.add(toMetric(name, metric));
             }
         }
+
         return metrics.build();
     }
 
@@ -340,6 +355,7 @@ public final class Views {
         } else if (metric instanceof Gauge<?> gauge) {
             return new View.Metric(name, "gauge", null, gaugeValue(gauge));
         }
+
         return new View.Metric(name, metric.getClass().getSimpleName(), null, "");
     }
 

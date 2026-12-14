@@ -67,18 +67,25 @@ public final class LocalDeliveryHookTest {
     private static final String MAILBOX_FULL = "552";
     private static final String TRY_AGAIN = "451";
 
-    private final UserRepository users_ = mock(UserRepository.class);
-    private final MailDelivery mailDelivery_ = mock(MailDelivery.class);
+    private final UserRepository users_;
+    private final MailDelivery mailDelivery_;
 
-    private final RecordingAgent echo_ = new RecordingAgent("echo", false);
-    private final RecordingAgent digest_ = new RecordingAgent("digest", false);
+    private final RecordingAgent echo_;
+    private final RecordingAgent digest_;
+
+    public LocalDeliveryHookTest() {
+        users_ = mock(UserRepository.class);
+        mailDelivery_ = mock(MailDelivery.class);
+        echo_ = new RecordingAgent("echo", false);
+        digest_ = new RecordingAgent("digest", false);
+    }
 
     /**
      * An agent addressed twice, in two spellings, is called once, with the first address; an
      * agent at a domain that isn't local is nobody.
      */
     @Test
-    public void eachAgentIsCalledOnceWithItsFirstAddress() throws Exception {
+    public void eachAgentIsCalledOnceWithItsFirstAddressTest() throws Exception {
         final HookResult result = hook(echo_, digest_).onMessage(session(),
                 mail("ECHO@localhost", "digest@example.org", "echo@mail.example.com", "digest@mail.example.com"));
 
@@ -94,7 +101,7 @@ public final class LocalDeliveryHookTest {
      * the message was accepted.
      */
     @Test
-    public void failingAgentChangesNothingForTheClient() throws Exception {
+    public void failingAgentChangesNothingForTheClientTest() throws Exception {
         final RecordingAgent broken = new RecordingAgent("broken", true);
 
         final HookResult result = hook(broken, echo_).onMessage(session(),
@@ -110,7 +117,7 @@ public final class LocalDeliveryHookTest {
      * wasn't accepted.
      */
     @Test
-    public void noAgentRunsWhenTheMessageIsRefused() throws Exception {
+    public void noAgentRunsWhenTheMessageIsRefusedTest() throws Exception {
         when(users_.getUser(Username.of("mark"))).thenReturn(Optional.of(user("mark")));
 
         when(mailDelivery_.deliver(any(), any(), any())).thenReturn(
@@ -134,6 +141,7 @@ public final class LocalDeliveryHookTest {
     private static SMTPSession session() {
         final SMTPSession session = mock(SMTPSession.class);
         when(session.getUsername()).thenReturn(Username.of("mark"));
+
         return session;
     }
 
@@ -143,11 +151,13 @@ public final class LocalDeliveryHookTest {
         for (final String recipient : recipients) {
             addresses.add(new MailAddress(recipient));
         }
+
         final MailEnvelope mail = mock(MailEnvelope.class);
         when(mail.getRecipients()).thenReturn(addresses);
         when(mail.getMaybeSender()).thenReturn(MaybeSender.of(new MailAddress("mark@localhost")));
         when(mail.getSize()).thenReturn((long) MESSAGE.length);
         when(mail.getMessageInputStream()).thenAnswer(invocation -> new ByteArrayInputStream(MESSAGE));
+
         return mail;
     }
 
@@ -161,13 +171,17 @@ public final class LocalDeliveryHookTest {
         private final String name_;
         private final boolean fails_;
 
-        private final List<Username> submitters_ = Lists.newArrayList();
-        private final List<MailAddress> addresses_ = Lists.newArrayList();
-        private final List<byte[]> messages_ = Lists.newArrayList();
+        private final List<Username> submitters_;
+        private final List<MailAddress> addresses_;
+        private final List<byte[]> messages_;
 
         private RecordingAgent(
                 final String name,
                 final boolean fails) {
+            submitters_ = Lists.newArrayList();
+            addresses_ = Lists.newArrayList();
+            messages_ = Lists.newArrayList();
+
             name_ = name;
             fails_ = fails;
         }

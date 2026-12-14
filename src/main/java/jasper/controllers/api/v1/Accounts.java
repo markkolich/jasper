@@ -102,6 +102,7 @@ public final class Accounts extends AbstractAdminApiController {
                 requireJson(contentType);
                 final User user = userAccountManager_.createUser(account.username(), account.password(),
                         account.fullName(), account.admin());
+
                 return status(SC_CREATED, new AccountResponse(user.username()));
             }
         }.execute();
@@ -121,9 +122,11 @@ public final class Accounts extends AbstractAdminApiController {
                 if (properties.enabled() == null || properties.admin() == null) {
                     throw new AccountValidationException("Both 'enabled' and 'admin' are required.");
                 }
+
                 final String username = PathSegments.decode(encodedUsername);
                 userAccountManager_.updateGeneral(admin.username(), username, properties.fullName(),
                         properties.enabled(), properties.admin());
+
                 return ok(new AccountResponse(username));
             }
         }.execute();
@@ -142,6 +145,7 @@ public final class Accounts extends AbstractAdminApiController {
                     final User admin) throws Exception {
                 final String username = PathSegments.decode(encodedUsername);
                 userAccountManager_.setQuota(username, quota.storageMegabytes(), quota.messages());
+
                 return ok(new AccountResponse(username));
             }
         }.execute();
@@ -159,6 +163,7 @@ public final class Accounts extends AbstractAdminApiController {
                     final User admin) {
                 final String username = PathSegments.decode(encodedUsername);
                 userAccountManager_.disconnect(username);
+
                 return ok(new AccountResponse(username));
             }
         }.execute();
@@ -176,6 +181,7 @@ public final class Accounts extends AbstractAdminApiController {
                     final User admin) throws Exception {
                 final String username = PathSegments.decode(encodedUsername);
                 userAccountManager_.deleteUser(admin.username(), username);
+
                 return ok(new AccountResponse(username));
             }
         }.execute();
@@ -204,6 +210,7 @@ public final class Accounts extends AbstractAdminApiController {
                     throw new ApiException(SC_CONFLICT, "Jasper couldn't deliver the test message to "
                             + user.username() + ": " + result.error());
                 }
+
                 return ok(new AccountResponse(user.username()));
             }
         }.execute();
