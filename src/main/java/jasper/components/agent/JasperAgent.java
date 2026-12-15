@@ -49,7 +49,6 @@ import org.slf4j.LoggerFactory;
 
 import javax.annotation.Nullable;
 import java.io.ByteArrayInputStream;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
@@ -208,7 +207,7 @@ public final class JasperAgent implements Agent {
             return REPLY_PREFIX.trim();
         }
 
-        return subject.toLowerCase(Locale.ROOT).startsWith(REPLY_PREFIX.toLowerCase(Locale.ROOT))
+        return subject.regionMatches(true, 0, REPLY_PREFIX, 0, REPLY_PREFIX.length())
                 ? subject
                 : REPLY_PREFIX + subject;
     }

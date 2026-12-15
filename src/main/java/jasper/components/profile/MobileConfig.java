@@ -26,6 +26,9 @@
 
 package jasper.components.profile;
 
+import com.google.common.escape.Escaper;
+import com.google.common.xml.XmlEscapers;
+
 import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -61,6 +64,12 @@ public record MobileConfig(
         int smtpPort,
         boolean tls,
         @Nullable byte[] certificate) {
+
+    /**
+     * Every value goes into the profile as the text of a {@code <string>}. A control character
+     * XML doesn't allow becomes U+FFFD, so the profile stays one a device can read.
+     */
+    private static final Escaper XML = XmlEscapers.xmlContentEscaper();
 
     public String toXml() {
         // Stable UUIDs, so installing a regenerated profile replaces the old one.
@@ -111,13 +120,13 @@ public record MobileConfig(
                 """.formatted(
                 certificatePayload(),
                 // The account is listed on the device under its address.
-                xml(emailAddress), xml(accountName), xml(emailAddress),
-                xml(host), imapPort, useTls, xml(username),
-                xml(host), smtpPort, useTls, xml(username),
-                xml(username), xml(host), xml(username), mailUuid, mailUuid,
-                xml("Sets up the mail account " + username + " on the Jasper server at " + host
+                XML.escape(emailAddress), XML.escape(accountName), XML.escape(emailAddress),
+                XML.escape(host), imapPort, useTls, XML.escape(username),
+                XML.escape(host), smtpPort, useTls, XML.escape(username),
+                XML.escape(username), XML.escape(host), XML.escape(username), mailUuid, mailUuid,
+                XML.escape("Sets up the mail account " + username + " on the Jasper server at " + host
                         + ". You will be asked for the account's password."),
-                xml(username), profileUuid, profileUuid);
+                XML.escape(username), profileUuid, profileUuid);
     }
 
     /**
@@ -140,23 +149,14 @@ public record MobileConfig(
                   <key>PayloadUUID</key><string>%s</string>
                   <key>PayloadVersion</key><integer>1</integer>
                 </dict>
-                """.formatted(xml(host), Base64.getEncoder().encodeToString(certificate), xml(host), xml(host),
-                certificateUuid, certificateUuid).indent(4);
+                """.formatted(XML.escape(host), Base64.getEncoder().encodeToString(certificate),
+                XML.escape(host), XML.escape(host), certificateUuid, certificateUuid).indent(4);
     }
 
     private String uuid(
             final String kind) {
         return UUID.nameUUIDFromBytes(("jasper:" + kind + ":" + host + ":" + username)
                 .getBytes(StandardCharsets.UTF_8)).toString().toUpperCase();
-    }
-
-    private static String xml(
-            final String value) {
-        return value.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&apos;");
     }
 
 }

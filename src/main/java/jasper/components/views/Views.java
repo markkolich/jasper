@@ -35,6 +35,7 @@ import com.codahale.metrics.MetricRegistry;
 import com.codahale.metrics.Snapshot;
 import com.codahale.metrics.Timer;
 import com.google.common.collect.ImmutableList;
+import com.google.common.net.HostAndPort;
 import com.kolich.buildversion.BuildVersion;
 import curacao.annotations.Component;
 import curacao.annotations.Injectable;
@@ -191,7 +192,8 @@ public final class Views {
     private static List<String> toStrings(
             final List<InetSocketAddress> addresses) {
         return addresses.stream()
-                .map(address -> address.getHostString() + ":" + address.getPort())
+                // "[::1]:993" for IPv6, where "host:port" would be ambiguous.
+                .map(address -> HostAndPort.fromParts(address.getHostString(), address.getPort()).toString())
                 .collect(ImmutableList.toImmutableList());
     }
 
@@ -276,12 +278,13 @@ public final class Views {
         final long disabled = users.stream().filter(user -> !user.enabled()).count();
 
         return ImmutableList.of(
-                new View.Row("Users", count(users.size()) + " (" + Formatting.plural(admins, "administrator")
-                        + ", " + count(disabled) + " disabled)"),
-                new View.Row("Mailboxes", count(mailboxes)),
-                new View.Row("Messages", count(messages)),
+                new View.Row("Users", Formatting.count(users.size())
+                        + " (" + Formatting.plural(admins, "administrator")
+                        + ", " + Formatting.count(disabled) + " disabled)"),
+                new View.Row("Mailboxes", Formatting.count(mailboxes)),
+                new View.Row("Messages", Formatting.count(messages)),
                 new View.Row("Storage", Formatting.bytes(bytes)),
-                new View.Row("IMAP connections", count(imapServer_.getConnectionCount())));
+                new View.Row("IMAP connections", Formatting.count(imapServer_.getConnectionCount())));
     }
 
     private static List<View.Row> diagnosticsJvm() {
@@ -303,17 +306,18 @@ public final class Views {
                 + Formatting.bytes(heap.getCommitted()) + " committed, " + Formatting.bytes(heap.getMax()) + " max"));
         rows.add(new View.Row("Non-heap", Formatting.bytes(memory.getNonHeapMemoryUsage().getUsed()) + " used"));
         for (final BufferPoolMXBean pool : ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class)) {
-            rows.add(new View.Row("Buffers, " + pool.getName(), count(pool.getCount()) + " using "
+            rows.add(new View.Row("Buffers, " + pool.getName(), Formatting.count(pool.getCount()) + " using "
                     + Formatting.bytes(pool.getMemoryUsed())));
         }
 
-        rows.add(new View.Row("Threads", count(threads.getThreadCount()) + " (" + count(threads.getDaemonThreadCount())
-                + " daemon, peak " + count(threads.getPeakThreadCount()) + ")"));
-        rows.add(new View.Row("Classes", count(classes.getLoadedClassCount()) + " loaded ("
-                + count(classes.getUnloadedClassCount()) + " unloaded)"));
+        rows.add(new View.Row("Threads", Formatting.count(threads.getThreadCount())
+                + " (" + Formatting.count(threads.getDaemonThreadCount()) + " daemon, peak "
+                + Formatting.count(threads.getPeakThreadCount()) + ")"));
+        rows.add(new View.Row("Classes", Formatting.count(classes.getLoadedClassCount()) + " loaded ("
+                + Formatting.count(classes.getUnloadedClassCount()) + " unloaded)"));
         for (final GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
-            rows.add(new View.Row("Garbage collector, " + gc.getName(), count(gc.getCollectionCount())
-                    + " collections, " + count(gc.getCollectionTime()) + " ms in all"));
+            rows.add(new View.Row("Garbage collector, " + gc.getName(), Formatting.count(gc.getCollectionCount())
+                    + " collections, " + Formatting.count(gc.getCollectionTime()) + " ms in all"));
         }
 
         return rows.build();
@@ -372,11 +376,6 @@ public final class Views {
     private static String millis(
             final double nanos) {
         return String.format(Locale.US, "%.1f ms", nanos / NANOS_PER_MILLI);
-    }
-
-    private static String count(
-            final long count) {
-        return String.format(Locale.US, "%,d", count);
     }
 
 }

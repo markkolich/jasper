@@ -103,12 +103,20 @@ public final class Formatting {
     }
 
     /**
+     * A count with thousands separators: "1,234".
+     */
+    public static String count(
+            final long count) {
+        return String.format(Locale.US, "%,d", count);
+    }
+
+    /**
      * A count and a noun that takes an "s" for more than one: "1 day", "3 days".
      */
     public static String plural(
             final long count,
             final String noun) {
-        return String.format(Locale.US, "%,d", count) + " " + noun + ((count == 1) ? "" : "s");
+        return count(count) + " " + noun + ((count == 1) ? "" : "s");
     }
 
 }

@@ -93,8 +93,20 @@ public final class MobileConfigTest {
         final String name = "Mark <b>&</b> \"Sons\" O'Neil";
         final String xml = profile("mark", name).toXml();
 
-        assertTrue(xml.contains("Mark &lt;b&gt;&amp;&lt;/b&gt; &quot;Sons&quot; O&apos;Neil"), xml);
+        // Quotes need no escaping in an element's text.
+        assertTrue(xml.contains("Mark &lt;b&gt;&amp;&lt;/b&gt; \"Sons\" O'Neil"), xml);
         assertEquals(name, MailProfiles.accountPayload(xml).get("EmailAccountName"));
+    }
+
+    /**
+     * A control character is not allowed in XML at all, escaped or not: it is replaced, so the
+     * profile still parses.
+     */
+    @Test
+    public void replacesControlCharactersTest() throws Exception {
+        final String xml = profile("mark", "Mark\u0007Smith").toXml();
+
+        assertEquals("Mark�Smith", MailProfiles.accountPayload(xml).get("EmailAccountName"));
     }
 
     /**

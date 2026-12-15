@@ -29,6 +29,7 @@ package jasper.components.delivery;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
+import com.google.common.primitives.Bytes;
 import curacao.annotations.Component;
 import curacao.annotations.Injectable;
 import jakarta.mail.Flags;
@@ -237,12 +238,8 @@ public final class MailDelivery {
             final byte[] message) {
         final String header = DELIVERED_HEADER + ": by " + helloName_ + " (" + JasperVersion.describe() + "); "
                 + DateTimeFormatter.RFC_1123_DATE_TIME.format(ZonedDateTime.now()) + "\r\n";
-        final byte[] line = header.getBytes(StandardCharsets.US_ASCII);
-        final byte[] traced = new byte[line.length + message.length];
-        System.arraycopy(line, 0, traced, 0, line.length);
-        System.arraycopy(message, 0, traced, line.length, message.length);
 
-        return traced;
+        return Bytes.concat(header.getBytes(StandardCharsets.US_ASCII), message);
     }
 
 }
