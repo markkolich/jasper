@@ -39,6 +39,7 @@ import jasper.exceptions.JasperException;
 import org.apache.james.core.MailAddress;
 import org.apache.james.core.Username;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
 import java.time.Instant;
 import java.util.List;
@@ -48,8 +49,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 public final class AgentRegistryTest {
 
@@ -88,27 +87,27 @@ public final class AgentRegistryTest {
     @Test
     public void agentNamesMustBeAddressableTest() {
         for (final String name : List.of("Digest", "two words", "a@b", "")) {
-            assertThrows(JasperException.class, () -> new AgentRegistry(mock(UserRepository.class),
-                    new LocalAddresses(mock(UserRepository.class), ImmutableSet.of("localhost")),
+            assertThrows(JasperException.class, () -> new AgentRegistry(Mockito.mock(UserRepository.class),
+                    new LocalAddresses(Mockito.mock(UserRepository.class), ImmutableSet.of("localhost")),
                     List.of(new NamedAgent(name))), name);
         }
 
-        assertThrows(IllegalArgumentException.class, () -> new AgentRegistry(mock(UserRepository.class),
-                new LocalAddresses(mock(UserRepository.class), ImmutableSet.of("localhost")),
+        assertThrows(IllegalArgumentException.class, () -> new AgentRegistry(Mockito.mock(UserRepository.class),
+                new LocalAddresses(Mockito.mock(UserRepository.class), ImmutableSet.of("localhost")),
                 List.of(new NamedAgent("digest"), new NamedAgent("digest"))));
     }
 
     private static AgentRegistry newRegistry(
             final String... usernames) {
-        final UserRepository users = mock(UserRepository.class);
-        when(users.getUsers()).thenReturn(List.of(usernames).stream()
+        final UserRepository users = Mockito.mock(UserRepository.class);
+        Mockito.when(users.getUsers()).thenReturn(List.of(usernames).stream()
                 .map(username -> new User(username, "hash", null, true, false, null, null, Instant.EPOCH))
                 .collect(ImmutableList.toImmutableList()));
-        final SmtpConfig smtpConfig = mock(SmtpConfig.class);
-        when(smtpConfig.getLocalDomains()).thenReturn(ImmutableSet.of("localhost", "mail.example.com"));
+        final SmtpConfig smtpConfig = Mockito.mock(SmtpConfig.class);
+        Mockito.when(smtpConfig.getLocalDomains()).thenReturn(ImmutableSet.of("localhost", "mail.example.com"));
 
-        return new AgentRegistry(users, smtpConfig, mock(ImapConfig.class), mock(MessageComposer.class),
-                mock(MailDelivery.class));
+        return new AgentRegistry(users, smtpConfig, Mockito.mock(ImapConfig.class), Mockito.mock(MessageComposer.class),
+                Mockito.mock(MailDelivery.class));
     }
 
     private record NamedAgent(

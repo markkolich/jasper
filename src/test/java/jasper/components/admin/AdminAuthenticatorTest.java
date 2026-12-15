@@ -30,6 +30,8 @@ import jasper.components.users.UserRepository;
 import jasper.entities.users.User;
 import org.apache.james.core.Username;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -39,12 +41,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 public final class AdminAuthenticatorTest {
 
@@ -56,7 +52,7 @@ public final class AdminAuthenticatorTest {
     private final AdminAuthenticator authenticator_;
 
     public AdminAuthenticatorTest() {
-        users_ = mock(UserRepository.class);
+        users_ = Mockito.mock(UserRepository.class);
         authenticator_ = new AdminAuthenticator(users_);
     }
 
@@ -67,13 +63,13 @@ public final class AdminAuthenticatorTest {
     @Test
     public void sameLoginIsCheckedInFullOnceTest() {
         givenAlice("hash", true, true);
-        when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
+        Mockito.when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
 
         for (int i = 0; i < 3; i++) {
             assertEquals("alice", authenticator_.authenticate(basic("alice:secret")).orElseThrow().username());
         }
 
-        verify(users_, times(1)).isAuthentic(any(), any());
+        Mockito.verify(users_, Mockito.times(1)).isAuthentic(ArgumentMatchers.any(), ArgumentMatchers.any());
     }
 
     /**
@@ -82,12 +78,12 @@ public final class AdminAuthenticatorTest {
     @Test
     public void sameLoginInOtherCapitalsIsNotCheckedAgainTest() {
         givenAlice("hash", true, true);
-        when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
+        Mockito.when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
 
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isPresent());
         assertTrue(authenticator_.authenticate(basic("ALICE:secret")).isPresent());
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isPresent());
-        verify(users_, times(1)).isAuthentic(any(), any());
+        Mockito.verify(users_, Mockito.times(1)).isAuthentic(ArgumentMatchers.any(), ArgumentMatchers.any());
 
         // Capitals in the password are another password.
         assertTrue(authenticator_.authenticate(basic("alice:SECRET")).isEmpty());
@@ -96,13 +92,13 @@ public final class AdminAuthenticatorTest {
     @Test
     public void wrongPasswordIsNeverRememberedTest() {
         givenAlice("hash", true, true);
-        when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
-        when(users_.isAuthentic(ALICE, "nope")).thenReturn(Optional.empty());
+        Mockito.when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
+        Mockito.when(users_.isAuthentic(ALICE, "nope")).thenReturn(Optional.empty());
 
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isPresent());
         assertTrue(authenticator_.authenticate(basic("alice:nope")).isEmpty());
         assertTrue(authenticator_.authenticate(basic("alice:nope")).isEmpty());
-        verify(users_, times(2)).isAuthentic(ALICE, "nope");
+        Mockito.verify(users_, Mockito.times(2)).isAuthentic(ALICE, "nope");
     }
 
     /**
@@ -112,19 +108,19 @@ public final class AdminAuthenticatorTest {
     @Test
     public void changedPasswordIsCheckedAgainTest() {
         givenAlice("hash", true, true);
-        when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
+        Mockito.when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isPresent());
 
         givenAlice("another hash", true, true);
-        when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.empty());
+        Mockito.when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.empty());
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isEmpty());
-        verify(users_, times(2)).isAuthentic(ALICE, PASSWORD);
+        Mockito.verify(users_, Mockito.times(2)).isAuthentic(ALICE, PASSWORD);
     }
 
     @Test
     public void rememberedLoginIsNoUseOnceDemotedOrDisabledTest() {
         givenAlice("hash", true, true);
-        when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
+        Mockito.when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isPresent());
 
         givenAlice("hash", true, false);
@@ -133,14 +129,14 @@ public final class AdminAuthenticatorTest {
         givenAlice("hash", false, true);
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isEmpty());
 
-        when(users_.getUser(ALICE)).thenReturn(Optional.empty());
+        Mockito.when(users_.getUser(ALICE)).thenReturn(Optional.empty());
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isEmpty());
     }
 
     @Test
     public void usersWhoAreNotAdminsAreRefusedWithTheRightPasswordTooTest() {
         givenAlice("hash", true, false);
-        when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
+        Mockito.when(users_.isAuthentic(ALICE, PASSWORD)).thenReturn(Optional.of(ALICE));
 
         assertTrue(authenticator_.authenticate(basic("alice:secret")).isEmpty());
     }
@@ -148,11 +144,11 @@ public final class AdminAuthenticatorTest {
     @Test
     public void readsTheHeaderAsBrowsersSendItTest() {
         givenAlice("hash", true, true);
-        when(users_.isAuthentic(ALICE, "a:b:c")).thenReturn(Optional.of(ALICE));
+        Mockito.when(users_.isAuthentic(ALICE, "a:b:c")).thenReturn(Optional.of(ALICE));
 
         // The scheme in any case, a username in any case, and a password with colons of its own.
         assertTrue(authenticator_.authenticate(basic("ALICE:a:b:c").replace("Basic", "basic")).isPresent());
-        verify(users_).isAuthentic(ALICE, "a:b:c");
+        Mockito.verify(users_).isAuthentic(ALICE, "a:b:c");
     }
 
     @Test
@@ -162,14 +158,14 @@ public final class AdminAuthenticatorTest {
             assertTrue(authenticator_.authenticate(authorization).isEmpty(), authorization);
         }
 
-        verify(users_, never()).isAuthentic(any(), any());
+        Mockito.verify(users_, Mockito.never()).isAuthentic(ArgumentMatchers.any(), ArgumentMatchers.any());
     }
 
     private void givenAlice(
             final String passwordHash,
             final boolean enabled,
             final boolean admin) {
-        when(users_.getUser(ALICE)).thenReturn(Optional.of(new User(ALICE.asString(), passwordHash, null,
+        Mockito.when(users_.getUser(ALICE)).thenReturn(Optional.of(new User(ALICE.asString(), passwordHash, null,
                 enabled, admin, null, null, Instant.EPOCH)));
     }
 

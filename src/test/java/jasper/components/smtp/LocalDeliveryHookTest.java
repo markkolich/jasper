@@ -42,6 +42,8 @@ import org.apache.james.protocols.smtp.MailEnvelope;
 import org.apache.james.protocols.smtp.SMTPSession;
 import org.apache.james.protocols.smtp.hook.HookResult;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -52,9 +54,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 /**
  * What {@link LocalDeliveryHook} promises the agents registered with it, and the client.
@@ -74,8 +73,8 @@ public final class LocalDeliveryHookTest {
     private final RecordingAgent digest_;
 
     public LocalDeliveryHookTest() {
-        users_ = mock(UserRepository.class);
-        mailDelivery_ = mock(MailDelivery.class);
+        users_ = Mockito.mock(UserRepository.class);
+        mailDelivery_ = Mockito.mock(MailDelivery.class);
         echo_ = new RecordingAgent("echo", false);
         digest_ = new RecordingAgent("digest", false);
     }
@@ -118,14 +117,15 @@ public final class LocalDeliveryHookTest {
      */
     @Test
     public void noAgentRunsWhenTheMessageIsRefusedTest() throws Exception {
-        when(users_.getUser(Username.of("mark"))).thenReturn(Optional.of(user("mark")));
+        Mockito.when(users_.getUser(Username.of("mark"))).thenReturn(Optional.of(user("mark")));
 
-        when(mailDelivery_.deliver(any(), any(), any())).thenReturn(
-                ImmutableList.of(DeliveryResult.failed("mark", "INBOX", "Over quota")));
+        Mockito.when(mailDelivery_.deliver(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any()))
+                .thenReturn(ImmutableList.of(DeliveryResult.failed("mark", "INBOX", "Over quota")));
         assertEquals(MAILBOX_FULL, hook(echo_).onMessage(session(), mail("mark@localhost", "echo@localhost"))
                 .getSmtpRetCode());
 
-        when(mailDelivery_.deliver(any(), any(), any())).thenThrow(new MailboxException("Broken"));
+        Mockito.when(mailDelivery_.deliver(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any()))
+                .thenThrow(new MailboxException("Broken"));
         assertEquals(TRY_AGAIN, hook(echo_).onMessage(session(), mail("mark@localhost", "echo@localhost"))
                 .getSmtpRetCode());
 
@@ -139,8 +139,8 @@ public final class LocalDeliveryHookTest {
     }
 
     private static SMTPSession session() {
-        final SMTPSession session = mock(SMTPSession.class);
-        when(session.getUsername()).thenReturn(Username.of("mark"));
+        final SMTPSession session = Mockito.mock(SMTPSession.class);
+        Mockito.when(session.getUsername()).thenReturn(Username.of("mark"));
 
         return session;
     }
@@ -152,11 +152,11 @@ public final class LocalDeliveryHookTest {
             addresses.add(new MailAddress(recipient));
         }
 
-        final MailEnvelope mail = mock(MailEnvelope.class);
-        when(mail.getRecipients()).thenReturn(addresses);
-        when(mail.getMaybeSender()).thenReturn(MaybeSender.of(new MailAddress("mark@localhost")));
-        when(mail.getSize()).thenReturn((long) MESSAGE.length);
-        when(mail.getMessageInputStream()).thenAnswer(invocation -> new ByteArrayInputStream(MESSAGE));
+        final MailEnvelope mail = Mockito.mock(MailEnvelope.class);
+        Mockito.when(mail.getRecipients()).thenReturn(addresses);
+        Mockito.when(mail.getMaybeSender()).thenReturn(MaybeSender.of(new MailAddress("mark@localhost")));
+        Mockito.when(mail.getSize()).thenReturn((long) MESSAGE.length);
+        Mockito.when(mail.getMessageInputStream()).thenAnswer(invocation -> new ByteArrayInputStream(MESSAGE));
 
         return mail;
     }
