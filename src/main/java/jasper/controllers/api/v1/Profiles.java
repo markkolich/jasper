@@ -48,6 +48,7 @@ import jasper.entities.api.response.MobileConfigEntity;
 import jasper.entities.users.User;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.api.ApiNotFoundException;
+import jasper.filters.AllowedHostFilter;
 import jasper.util.PathSegments;
 import jasper.util.Usernames;
 
@@ -107,7 +108,8 @@ public final class Profiles extends AbstractAdminApiController {
      * in Settings.
      */
     @Route(value = "^/api/v1/users/" + USERNAME_SEGMENT + "/mobileconfig$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity getMobileConfigForUser(
             @Path("username") final String encodedUsername,
             final HttpResponse response) {
@@ -119,7 +121,8 @@ public final class Profiles extends AbstractAdminApiController {
      * proxy can serve Remote Manager in full without also passing the open API through.
      */
     @Route(value = "^/api/v1/admin/users/" + USERNAME_SEGMENT + "/mobileconfig$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity getMobileConfigForUserAsAdmin(
             final HttpRequest request,
             final HttpResponse response,

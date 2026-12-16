@@ -42,6 +42,7 @@ import jasper.entities.api.response.v1.DeliverMessageResponse;
 import jasper.entities.delivery.DeliveryResult;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.delivery.InvalidMessageException;
+import jasper.filters.AllowedHostFilter;
 import org.apache.james.mime4j.dom.Message;
 import org.apache.james.mime4j.message.DefaultMessageWriter;
 
@@ -103,7 +104,8 @@ public final class Messages extends AbstractApiController {
     }
 
     @Route(value = "^/api/v1/messages$",
-            methods = POST)
+            methods = POST,
+            filters = AllowedHostFilter.class)
     public ApiResponseEntity<DeliverMessageResponse> deliverMessage(
             @ContentType final String contentType,
             @RequestBody(maxSizeInBytes = MAX_REQUEST_BYTES) final DeliverMessageRequest request) throws Exception {

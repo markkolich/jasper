@@ -36,6 +36,7 @@ import jasper.components.admin.AdminAuthenticator;
 import jasper.components.freemarker.JasperFreeMarkerContent;
 import jasper.components.vite.ViteManifest;
 import jasper.entities.users.User;
+import jasper.filters.AllowedHostFilter;
 
 import static curacao.annotations.Route.Method.GET;
 import static curacao.core.servlet.HttpStatus.SC_UNAUTHORIZED;
@@ -69,7 +70,8 @@ public final class Index {
     }
 
     @Route(value = "^(?!/api/|/static/).*$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public Object index(
             final HttpRequest request,
             final HttpResponse response) throws Exception {

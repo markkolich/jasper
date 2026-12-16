@@ -39,6 +39,14 @@ jasper {
     local-domains = ["<this server's host name>", "<its short name>"]
   }
 
+  http {
+    # Remote Manager and the API answer only requests addressed to one of these (the Host
+    # header, any port): a 403 otherwise. The defaults are localhost's names; add the name or
+    # address a browser reaches Jasper at through a tunnel, a forward or a reverse proxy, e.g.
+    # "mail.example.com" or "192.0.2.10".
+    allowed-hosts = ["localhost", "127.0.0.1", "::1"]
+  }
+
   # One line per account; at least one with admin = true, to log in to Remote Manager. Hash each
   # password on a machine that has Jasper's source and JAR:
   #   java -cp dist/jasper-0.1-runnable.jar tools/HashPassword.java

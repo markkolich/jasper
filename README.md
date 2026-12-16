@@ -155,6 +155,15 @@ makes is a JSON `POST`, or a `PUT` or `DELETE`, none of which a page on another 
 send to it. From a proxy it needs everything under `/jasper/` except `/jasper/api/`, plus
 `/jasper/api/v1/admin/`; the rest of `/jasper/api/` is the open API below and can stay private.
 
+Jasper answers only requests addressed to a host it knows, by the `Host` header: `localhost`,
+`127.0.0.1` and `::1` unless `jasper.http.allowed-hosts` says otherwise. Anything else gets a
+`403`. Reached by any other name or address, through a proxy that passes on its own `Host`, a
+tunnel or a port forward, add that name to the list:
+
+```hocon
+jasper.http.allowed-hosts = ["localhost", "127.0.0.1", "::1", "mail.example.com"]
+```
+
 ## TLS
 
 Off by default. To turn it on, generate a self-signed certificate:
@@ -700,10 +709,11 @@ The HTTP API outside `/api/v1/admin` has no authentication: keep Jetty on localh
 access control in a reverse proxy, if integrations on other machines call it. What it does
 insist on is the `Content-Type` shown above (`application/json`, or `message/rfc822` for a raw
 message; anything else is a `415`): a web page open in a browser on the same machine can post
-forms and plain text to localhost, but not those. Two gaps remain. `POST /api/v1/tls/reload`
-takes no body and makes no such check (all it does is read the certificate again). And none of
-this stops DNS rebinding, where a page's own host name is pointed at 127.0.0.1: the open API
-doesn't check the `Host` it is called by.
+forms and plain text to localhost, but not those. One gap remains: `POST /api/v1/tls/reload`
+takes no body and makes no such check (all it does is read the certificate again). DNS
+rebinding, where a page points a host name of its own at 127.0.0.1 to call the API as its own
+site, is refused: its requests still carry that name, which isn't in `jasper.http.allowed-hosts`
+(see Remote Manager, above).
 
 ## Thanks
 

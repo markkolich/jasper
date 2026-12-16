@@ -33,7 +33,12 @@ import com.google.common.collect.Maps;
 import org.apache.commons.net.imap.IMAPClient;
 import org.junit.jupiter.api.Test;
 
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Socket;
+import java.net.URI;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -293,6 +298,32 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
 
         SPECIAL_USE.forEach((name, attribute) -> assertEquals(attribute, specialUse.get(name)));
         assertNull(specialUse.get("INBOX"));
+    }
+
+    /**
+     * A request addressed to a host not in {@code jasper.http.allowed-hosts}, as a page that
+     * pointed its own name at Jasper sends: a 403 with a JSON error, before the route runs. The
+     * JDK's HTTP client won't send a Host of our choosing, so this one is written by hand.
+     */
+    @Test
+    public void requestToAnotherHostIsRefusedTest() throws Exception {
+        final URI api = URI.create(apiBaseUri_);
+        final String request = "GET /jasper/api/v1/status HTTP/1.1\r\n"
+                + "Host: foobar.example:" + api.getPort() + "\r\n"
+                + "Connection: close\r\n\r\n";
+        final String response;
+        try (Socket socket = new Socket(api.getHost(), api.getPort())) {
+            // Fails instead of hanging should the server ever keep the connection open.
+            socket.setSoTimeout(10_000);
+            final OutputStream out = socket.getOutputStream();
+            out.write(request.getBytes(StandardCharsets.US_ASCII));
+            out.flush();
+            final InputStream in = socket.getInputStream();
+            response = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+
+        assertTrue(response.startsWith("HTTP/1.1 403 "), response);
+        assertTrue(response.contains("jasper.http.allowed-hosts"), response);
     }
 
     // Helpers

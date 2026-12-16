@@ -40,6 +40,7 @@ import jasper.controllers.api.AbstractApiController;
 import jasper.entities.api.response.ApiResponseEntity;
 import jasper.entities.api.response.v1.StatusResponse;
 import jasper.entities.users.User;
+import jasper.filters.AllowedHostFilter;
 
 import java.net.InetSocketAddress;
 import java.util.List;
@@ -69,7 +70,8 @@ public final class Status extends AbstractApiController {
     }
 
     @Route(value = "^/api/v1/status$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public ApiResponseEntity<StatusResponse> status() {
         final BuildVersion buildVersion = BuildVersion.getInstance();
         final List<User> users = userRepository_.getUsers();

@@ -49,6 +49,7 @@ import jasper.entities.delivery.DeliveryTarget;
 import jasper.exceptions.api.ApiBadRequestException;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.api.ApiNotFoundException;
+import jasper.filters.AllowedHostFilter;
 import jasper.util.Usernames;
 import org.apache.james.core.Username;
 import org.apache.james.mailbox.MailboxManager;
@@ -119,7 +120,8 @@ public final class Mailboxes extends AbstractApiController {
     }
 
     @Route(value = "^/api/v1/users/(?<username>[\\w.@+\\-]+)/mailboxes$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public ApiResponseEntity<MailboxesResponse> listMailboxes(
             @Path("username") final String username) throws Exception {
         final MailboxSession session = openSession(username);
@@ -144,7 +146,8 @@ public final class Mailboxes extends AbstractApiController {
     }
 
     @Route(value = "^/api/v1/users/(?<username>[\\w.@+\\-]+)/mailboxes/(?<mailbox>[\\w.\\-]+)/messages$",
-            methods = POST)
+            methods = POST,
+            filters = AllowedHostFilter.class)
     public ApiResponseEntity<AppendMessageResponse> appendMessage(
             @Path("username") final String username,
             @Path("mailbox") final String mailbox,

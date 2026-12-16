@@ -37,6 +37,7 @@ import jasper.components.admin.AdminAuthenticator;
 import jasper.components.users.UserAccountManager;
 import jasper.controllers.api.AbstractAdminApiController;
 import jasper.entities.users.User;
+import jasper.filters.AllowedHostFilter;
 
 import static curacao.annotations.Route.Method.DELETE;
 
@@ -66,7 +67,8 @@ public final class Utilities extends AbstractAdminApiController {
     }
 
     @Route(value = "^/api/v1/admin/messages$",
-            methods = DELETE)
+            methods = DELETE,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity clearAllMail(
             final HttpRequest request,
             final HttpResponse response) throws Exception {

@@ -48,6 +48,7 @@ import jasper.entities.delivery.DeliveryResult;
 import jasper.entities.users.User;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.users.AccountValidationException;
+import jasper.filters.AllowedHostFilter;
 import jasper.util.PathSegments;
 
 import static curacao.annotations.Route.Method.DELETE;
@@ -89,7 +90,8 @@ public final class Accounts extends AbstractAdminApiController {
     }
 
     @Route(value = "^/api/v1/admin/users$",
-            methods = POST)
+            methods = POST,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity create(
             final HttpRequest request,
             final HttpResponse response,
@@ -109,7 +111,8 @@ public final class Accounts extends AbstractAdminApiController {
     }
 
     @Route(value = USER_ROUTE + "$",
-            methods = PUT)
+            methods = PUT,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity update(
             final HttpRequest request,
             final HttpResponse response,
@@ -133,7 +136,8 @@ public final class Accounts extends AbstractAdminApiController {
     }
 
     @Route(value = USER_ROUTE + "/quota$",
-            methods = PUT)
+            methods = PUT,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity setQuota(
             final HttpRequest request,
             final HttpResponse response,
@@ -152,7 +156,8 @@ public final class Accounts extends AbstractAdminApiController {
     }
 
     @Route(value = USER_ROUTE + "/sessions$",
-            methods = DELETE)
+            methods = DELETE,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity disconnect(
             final HttpRequest request,
             final HttpResponse response,
@@ -170,7 +175,8 @@ public final class Accounts extends AbstractAdminApiController {
     }
 
     @Route(value = USER_ROUTE + "$",
-            methods = DELETE)
+            methods = DELETE,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity delete(
             final HttpRequest request,
             final HttpResponse response,
@@ -192,7 +198,8 @@ public final class Accounts extends AbstractAdminApiController {
      * quota gets nothing: a 409 that says why.
      */
     @Route(value = USER_ROUTE + "/test-message$",
-            methods = POST)
+            methods = POST,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity sendTestMessage(
             final HttpRequest request,
             final HttpResponse response,

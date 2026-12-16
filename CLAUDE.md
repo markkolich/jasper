@@ -66,10 +66,9 @@ the pages load from it with hot module replacement.
 - `controllers/api/v1` is the JSON HTTP API, in two parts.
   - Open, for integrations on localhost: `Status`, `Mailboxes` (list, append a raw message),
     `Messages` (`POST /api/v1/messages`, a JSON-described message), `Tls` (reload), and `Profiles`
-    (`/users/{username}/mobileconfig`). None of it checks the `Host` header, so DNS rebinding
-    reaches it; the admin API is protected from that by its login, which a browser keeps per
-    host name. `components/delivery/MessageComposer` builds the MIME message with mime4j (and
-    stamps `X-Mailer`); `components/delivery/MailDelivery` appends it to each target's mailbox.
+    (`/users/{username}/mobileconfig`). `components/delivery/MessageComposer` builds the MIME
+    message with mime4j (and stamps `X-Mailer`); `components/delivery/MailDelivery` appends it to
+    each target's mailbox.
     Every delivery, by any path, goes through `MailDelivery.deliver`, which prepends an
     `X-Jasper-Delivered: by <hello-name> (Jasper <version>, build <hash>); <date>` trace header
     (it needs `ImapConfig` for the hello name). The version string is `util/JasperVersion`; SMTP's
@@ -147,6 +146,15 @@ the pages load from it with hot module replacement.
   with `util/Usernames.parse`: `Username.of` throws for names such as `a@b@c`.
 - App routes must not collide with username routes: the create page is `/new-user`,
   not `/users/new` (a user could be named "new").
+- Every `@Route` lists `filters = AllowedHostFilter.class` (`filters/`), which refuses with a 403
+  a request whose `Host` (without the port, lower case) isn't in `jasper.http.allowed-hosts`
+  (`components/http/HttpConfig`): that is what stops DNS rebinding, a page pointing a name of its
+  own at Jasper's localhost port. Curacao's `@Controller` can't set filters for a whole class, so
+  a new route must list it; `AllowedHostFilterTest.everyRouteChecksTheHostTest` finds the routes
+  by reflection and fails for one that doesn't. The filter lives outside `controllers/` and
+  `components/` because kolich-build-config's import control bars those from importing
+  `curacao.mappers`. The JDK's HTTP client won't send a `Host` of a test's choosing, so
+  `JasperEndToEndTest.requestToAnotherHostIsRefusedTest` writes its request on a socket.
 - No CSRF tokens or security headers by design; a reverse proxy in front provides headers.
   Instead, every POST route checks its `Content-Type` (`AbstractApiController.requireJson` /
   `requireContentType`): a page on another site can only post forms and plain text without the

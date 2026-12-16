@@ -39,6 +39,7 @@ import jasper.components.views.View;
 import jasper.components.views.Views;
 import jasper.controllers.api.AbstractAdminApiController;
 import jasper.entities.users.User;
+import jasper.filters.AllowedHostFilter;
 import jasper.util.PathSegments;
 
 import static curacao.annotations.Route.Method.GET;
@@ -69,7 +70,8 @@ public final class Dashboard extends AbstractAdminApiController {
     }
 
     @Route(value = "^/api/v1/admin/server$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity server(
             final HttpRequest request,
             final HttpResponse response) throws Exception {
@@ -83,7 +85,8 @@ public final class Dashboard extends AbstractAdminApiController {
     }
 
     @Route(value = "^/api/v1/admin/users$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity users(
             final HttpRequest request,
             final HttpResponse response) throws Exception {
@@ -97,7 +100,8 @@ public final class Dashboard extends AbstractAdminApiController {
     }
 
     @Route(value = "^/api/v1/admin/users/" + USERNAME_SEGMENT + "$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity user(
             final HttpRequest request,
             final HttpResponse response,
@@ -112,7 +116,8 @@ public final class Dashboard extends AbstractAdminApiController {
     }
 
     @Route(value = "^/api/v1/admin/diagnostics$",
-            methods = GET)
+            methods = GET,
+            filters = AllowedHostFilter.class)
     public CuracaoEntity diagnostics(
             final HttpRequest request,
             final HttpResponse response) throws Exception {

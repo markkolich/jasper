@@ -37,6 +37,7 @@ import jasper.controllers.api.AbstractApiController;
 import jasper.entities.api.response.ApiResponseEntity;
 import jasper.entities.api.response.v1.TlsReloadResponse;
 import jasper.exceptions.api.ApiException;
+import jasper.filters.AllowedHostFilter;
 
 import static curacao.annotations.Route.Method.POST;
 import static curacao.core.servlet.HttpStatus.SC_CONFLICT;
@@ -69,7 +70,8 @@ public final class Tls extends AbstractApiController {
     }
 
     @Route(value = "^/api/v1/tls/reload$",
-            methods = POST)
+            methods = POST,
+            filters = AllowedHostFilter.class)
     public ApiResponseEntity<TlsReloadResponse> reload() throws Exception {
         if (!imapConfig_.isTlsEnabled()) {
             throw new ApiException(SC_CONFLICT, "TLS is not enabled.");
