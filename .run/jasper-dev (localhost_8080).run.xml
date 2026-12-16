@@ -2,7 +2,7 @@
   <configuration default="false" name="jasper-dev (localhost:8080)" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="jasper.Application" />
     <module name="jasper" />
-    <option name="VM_PARAMETERS" value="-Dconfig.file=$USER_HOME$/jasper-dev.conf -Dslf4j.debug=true" />
+    <option name="VM_PARAMETERS" value="-Dconfig.file=$USER_HOME$/.config/jasper/jasper-dev.conf -Dslf4j.debug=true" />
     <extension name="coverage">
       <pattern>
         <option name="PATTERN" value="jasper.*" />

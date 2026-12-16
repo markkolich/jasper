@@ -95,7 +95,8 @@ public final class IndexPageEndToEndTest extends AbstractEndToEndTest {
                 assertEquals(401, page.statusCode(), refused + " " + path);
                 assertEquals("Basic realm=\"Jasper Remote Manager\", charset=\"UTF-8\"",
                         page.headers().firstValue("WWW-Authenticate").orElse(null), refused + " " + path);
-                assertTrue(page.headers().firstValue("Content-Type").orElse("").startsWith("text/plain"), path);
+                assertTrue(page.headers().firstValue("Content-Type").orElse("").startsWith("application/json"), path);
+                assertEquals(401, MAPPER.readTree(page.body()).path("statusCode").asInt(), page.body());
                 assertFalse(page.body().contains("id=\"app\""), page.body());
                 assertFalse(page.body().contains("/static/app/"), page.body());
             }

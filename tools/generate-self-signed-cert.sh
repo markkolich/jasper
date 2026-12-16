@@ -151,7 +151,7 @@ echo
 echo "Certificate valid for: ${SAN}"
 echo "Trust on your devices:  $(pwd)/${CERT}"
 echo
-echo "Add this to your config (e.g. ~/jasper-dev.conf):"
+echo "Add this to your config (e.g. ~/.config/jasper/jasper-dev.conf):"
 echo
 echo "  jasper.imap.tls {"
 echo "    enabled = true"

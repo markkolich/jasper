@@ -38,6 +38,11 @@ import static curacao.core.servlet.HttpStatus.SC_UNSUPPORTED_MEDIA_TYPE;
 
 public abstract class AbstractApiController {
 
+    /**
+     * A username as a path segment. It arrives percent-encoded; see {@code PathSegments.decode}.
+     */
+    protected static final String USERNAME_SEGMENT = "(?<username>[^/]+)";
+
     protected final ObjectMapper objectMapper_;
 
     protected AbstractApiController(

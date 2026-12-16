@@ -24,12 +24,16 @@
  * OTHER DEALINGS IN THE SOFTWARE.
  */
 
-package jasper.controllers;
+package jasper.filters;
 
+import curacao.annotations.Injectable;
+import curacao.context.CuracaoContext;
 import curacao.core.servlet.HttpRequest;
 import curacao.core.servlet.HttpResponse;
+import curacao.mappers.request.filters.CuracaoRequestFilter;
 import jasper.components.admin.AdminAuthenticator;
 import jasper.entities.users.User;
+import jasper.exceptions.api.ApiUnauthorizedException;
 
 import java.util.Optional;
 
@@ -37,19 +41,25 @@ import static com.google.common.net.HttpHeaders.AUTHORIZATION;
 import static com.google.common.net.HttpHeaders.WWW_AUTHENTICATE;
 
 /**
- * Work done only for a request from an administrator, by HTTP Basic authentication:
- * {@link #execute} returns what {@link #authorized} does when the request's
+ * Lets a request through only from an administrator, by HTTP Basic authentication: its
  * {@code Authorization} header holds the username and password of an enabled user with
- * {@code admin = true}, and otherwise what {@link #unauthorized} does, having first asked for
- * them ({@code WWW-Authenticate}), which is what makes a browser prompt.
+ * {@code admin = true}. Anyone else gets a 401 that asks for them ({@code WWW-Authenticate}),
+ * which is what makes a browser prompt. On a route, after {@link AllowedHostFilter}:
+ * {@code filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class}}.
  *
- * <p>Remote Manager's page ({@code Index}) and every route of the admin API run inside one of
- * these. They share a realm, so a browser that was let in to the page sends the same username
- * and password with the page's API requests without asking again.
- *
- * <p>{@code T}: what the route returns.
+ * <p>Remote Manager's page and every route of the admin API list it. They share a realm, so a
+ * browser that was let in to the page sends the same username and password with the page's API
+ * requests without asking again. It runs before Curacao maps the route's arguments, so nothing
+ * of a request (its body, say) is read for someone who isn't logged in. The administrator it let
+ * in is left on the request's context, where a route that needs it takes it as an
+ * {@code @Admin final User admin} argument.
  */
-public abstract class AbstractBasicAuthClosure<T> {
+public final class AdminApiAuthenticationFilter implements CuracaoRequestFilter {
+
+    /**
+     * The {@link CuracaoContext} property the administrator is left under.
+     */
+    public static final String ADMIN_PROPERTY = AdminApiAuthenticationFilter.class.getName() + ".admin";
 
     /**
      * What a browser shows its username and password prompt for, and keeps them under. The
@@ -59,40 +69,24 @@ public abstract class AbstractBasicAuthClosure<T> {
 
     private final AdminAuthenticator adminAuthenticator_;
 
-    private final HttpRequest request_;
-    private final HttpResponse response_;
-
-    protected AbstractBasicAuthClosure(
-            final AdminAuthenticator adminAuthenticator,
-            final HttpRequest request,
-            final HttpResponse response) {
+    @Injectable
+    public AdminApiAuthenticationFilter(
+            final AdminAuthenticator adminAuthenticator) {
         adminAuthenticator_ = adminAuthenticator;
-        request_ = request;
-        response_ = response;
     }
 
-    /**
-     * The route's work.
-     *
-     * <p>{@code admin}: the administrator the request is from.
-     */
-    public abstract T authorized(
-            final User admin) throws Exception;
-
-    /**
-     * The body of the 401, which a person sees only after cancelling the browser's prompt.
-     */
-    public abstract T unauthorized();
-
-    public final T execute() throws Exception {
-        final String authorization = request_.getHeader(AUTHORIZATION);
-        final Optional<User> admin = adminAuthenticator_.authenticate(authorization);
+    @Override
+    public void filter(
+            final CuracaoContext context) {
+        final HttpRequest request = context.getRequest();
+        final Optional<User> admin = adminAuthenticator_.authenticate(request.getHeader(AUTHORIZATION));
         if (admin.isEmpty()) {
-            response_.addHeader(WWW_AUTHENTICATE, CHALLENGE);
-            return unauthorized();
+            final HttpResponse response = context.getResponse();
+            response.addHeader(WWW_AUTHENTICATE, CHALLENGE);
+            throw new ApiUnauthorizedException("Unauthorized");
         }
 
-        return authorized(admin.get());
+        context.setProperty(ADMIN_PROPERTY, admin.get());
     }
 
 }

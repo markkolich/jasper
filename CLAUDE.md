@@ -18,7 +18,7 @@ mvn test -Dskip.installnodenpm -Dskip.npm   # backend only, no front end build
 cd src/main/webapp && PATH="$PWD/node:$PATH" npm run dev   # Vite dev server (HMR) on :5173
 tools/generate-self-signed-cert.sh # self-signed TLS keystore in certs/
 java -cp dist/jasper-0.1-runnable.jar tools/HashPassword.java   # bcrypt hash for jasper.users
-java -Dconfig.file=~/jasper-dev.conf -jar dist/jasper-0.1-runnable.jar
+java -Dconfig.file=~/.config/jasper/jasper-dev.conf -jar dist/jasper-0.1-runnable.jar
 ```
 
 With the dev server running, start Jasper with `-Djasper.vite.dev-server=http://localhost:5173` and
@@ -89,20 +89,25 @@ the pages load from it with hot module replacement.
   `util/PathSegments.decode`. Everything a controller throws is rendered as a JSON error by
   `mappers/response/exceptions/ExceptionResponseMapper`.
 - Remote Manager's page (`controllers/Index`) and the admin API are behind HTTP Basic
-  authentication, in the pattern of Curacao's `BasicAuthExampleController`: each route takes the
-  `HttpRequest` and `HttpResponse` and does its work in the `authorized(User admin)` of a
-  `controllers/AbstractBasicAuthClosure`, whose `execute()` either runs it or answers 401 with a
-  `WWW-Authenticate` challenge (which is what makes a browser prompt). Admin API routes use
-  `AbstractAdminApiController.AbstractAdminApiClosure`, whose 401 is a JSON error; `Index`'s is a
-  line of text. Both share one realm, so a browser let in to the page sends the same login with
-  the page's API requests. `/static/*` (Jetty's servlet, not Curacao) is served to anyone. There
-  are no sessions, cookies, login or logout routes. `components/admin/AdminAuthenticator` checks
-  the header on every request: an enabled admin, with that password. A bcrypt check takes about
+  authentication: each of those routes lists
+  `filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class}` (`filters/`). The
+  filter runs before Curacao maps the route's arguments (so no request body is read for someone
+  not logged in) and either lets an administrator through or throws `ApiUnauthorizedException`, a
+  JSON 401, having added a `WWW-Authenticate` challenge (which is what makes a browser prompt).
+  The page and the API share one realm, so a browser let in to the page sends the same login with
+  the page's API requests. The filter leaves the administrator on the `CuracaoContext`
+  (`ADMIN_PROPERTY`), and a route that needs them takes an `@Admin final User admin` argument
+  (`annotations/Admin`), which `mappers/request/admin/AdminArgumentMapper` fills from there (and
+  answers 401 for a route that doesn't list the filter). A `User` without `@Admin` is left null, so it is
+  never given the administrator by mistake. `/static/*` (Jetty's servlet, not Curacao) is served to anyone. There are no
+  sessions, cookies, login or logout routes. `components/admin/AdminAuthenticator` checks the
+  header on every request: an enabled admin, with that password. A bcrypt check takes about
   200 ms, so it remembers a login that passed (a keyed digest of the username and password, next
   to the password hash they matched) and compares later requests with that, for as long as the
-  user's hash is still that one. A new admin route must use the closure: nothing else guards it
-  (`AdminApiEndToEndTest.everyRouteUnderAdminIsBehindTheLogin` finds the routes by reflection and
-  fails for one that answers without a login).
+  user's hash is still that one. A new admin route must list the filter: nothing else guards it
+  (`AdminApiAuthenticationFilterTest.everyAdministratorsRouteListsTheFilterTest` finds the routes
+  by reflection and fails for one that doesn't, and
+  `AdminApiLoginEndToEndTest.everyRouteUnderAdminIsBehindTheLoginTest` asks each without a login).
 - **Front end** ("Remote Manager"): `controllers/Index` renders `templates/index.ftl` (FreeMarker,
   through `JasperFreeMarkerContent.newHtmlBuilder`, the one use of curacao-freemarker left) for
   every GET outside `/api/` and `/static/`, to administrators only; the Vue app
@@ -146,12 +151,12 @@ the pages load from it with hot module replacement.
   with `util/Usernames.parse`: `Username.of` throws for names such as `a@b@c`.
 - App routes must not collide with username routes: the create page is `/new-user`,
   not `/users/new` (a user could be named "new").
-- Every `@Route` lists `filters = AllowedHostFilter.class` (`filters/`), which refuses with a 403
+- Every `@Route` lists `AllowedHostFilter` (`filters/`), first, which refuses with a 403
   a request whose `Host` (without the port, lower case) isn't in `jasper.http.allowed-hosts`
   (`components/http/HttpConfig`): that is what stops DNS rebinding, a page pointing a name of its
   own at Jasper's localhost port. Curacao's `@Controller` can't set filters for a whole class, so
   a new route must list it; `AllowedHostFilterTest.everyRouteChecksTheHostTest` finds the routes
-  by reflection and fails for one that doesn't. The filter lives outside `controllers/` and
+  by reflection and fails for one that doesn't. The filters live outside `controllers/` and
   `components/` because kolich-build-config's import control bars those from importing
   `curacao.mappers`. The JDK's HTTP client won't send a `Host` of a test's choosing, so
   `JasperEndToEndTest.requestToAnotherHostIsRefusedTest` writes its request on a socket.

@@ -29,14 +29,13 @@ package jasper.controllers.api.v1;
 import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
-import curacao.core.servlet.HttpRequest;
-import curacao.core.servlet.HttpResponse;
 import curacao.entities.CuracaoEntity;
+import jasper.annotations.Admin;
 import jasper.components.JasperJacksonObjectMapper;
-import jasper.components.admin.AdminAuthenticator;
 import jasper.components.users.UserAccountManager;
-import jasper.controllers.api.AbstractAdminApiController;
+import jasper.controllers.api.AbstractApiController;
 import jasper.entities.users.User;
+import jasper.filters.AdminApiAuthenticationFilter;
 import jasper.filters.AllowedHostFilter;
 
 import static curacao.annotations.Route.Method.DELETE;
@@ -53,32 +52,24 @@ import static curacao.annotations.Route.Method.DELETE;
  * without the browser asking Jasper first, which it refuses.
  */
 @Controller
-public final class Utilities extends AbstractAdminApiController {
+public final class Utilities extends AbstractApiController {
 
     private final UserAccountManager userAccountManager_;
 
     @Injectable
     public Utilities(
             final JasperJacksonObjectMapper jasperJacksonObjectMapper,
-            final AdminAuthenticator adminAuthenticator,
             final UserAccountManager userAccountManager) {
-        super(jasperJacksonObjectMapper, adminAuthenticator);
+        super(jasperJacksonObjectMapper);
         userAccountManager_ = userAccountManager;
     }
 
     @Route(value = "^/api/v1/admin/messages$",
             methods = DELETE,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity clearAllMail(
-            final HttpRequest request,
-            final HttpResponse response) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) throws Exception {
-                return ok(userAccountManager_.clearAllMail(admin.username()));
-            }
-        }.execute();
+            @Admin final User admin) throws Exception {
+        return ok(userAccountManager_.clearAllMail(admin.username()));
     }
 
 }

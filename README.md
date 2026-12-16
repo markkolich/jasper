@@ -67,7 +67,7 @@ never used. To build only the Java side, add `-Dskip.installnodenpm -Dskip.npm`.
    java -cp dist/jasper-0.1-runnable.jar tools/HashPassword.java
    ```
 
-2. Create `~/jasper-dev.conf` (kept out of the repo on purpose):
+2. Create `~/.config/jasper/jasper-dev.conf` (kept out of the repo on purpose):
 
    ```hocon
    include "application"
@@ -80,7 +80,7 @@ never used. To build only the Java side, add `-Dskip.installnodenpm -Dskip.npm`.
 3. Start it:
 
    ```bash
-   java -Dconfig.file=$HOME/jasper-dev.conf -jar dist/jasper-0.1-runnable.jar
+   java -Dconfig.file=$HOME/.config/jasper/jasper-dev.conf -jar dist/jasper-0.1-runnable.jar
    ```
 
    On Java 25, Netty (which JAMES runs on) prints `sun.misc.Unsafe` deprecation warnings at
@@ -91,7 +91,7 @@ never used. To build only the Java side, add `-Dskip.installnodenpm -Dskip.npm`.
    http://127.0.0.1:8080/jasper/ and the HTTP API under `127.0.0.1:8080/jasper/api/v1`.
 
    In IntelliJ, use the shared **jasper-dev** run configuration (in `.run/`) instead. It runs
-   `jasper.Application` with `~/jasper-dev.conf` from the project root, serving the front end
+   `jasper.Application` with `~/.config/jasper/jasper-dev.conf` from the project root, serving the front end
    last built into `src/main/webapp/static/app`.
 
 To work on the front end, run the Vite dev server and point Jasper at it; pages then load from
@@ -99,7 +99,7 @@ it with hot module replacement:
 
 ```bash
 cd src/main/webapp && PATH="$PWD/node:$PATH" npm run dev     # Vite, on http://localhost:5173
-java -Djasper.vite.dev-server=http://localhost:5173 -Dconfig.file=$HOME/jasper-dev.conf \
+java -Djasper.vite.dev-server=http://localhost:5173 -Dconfig.file=$HOME/.config/jasper/jasper-dev.conf \
   -jar dist/jasper-0.1-runnable.jar
 ```
 

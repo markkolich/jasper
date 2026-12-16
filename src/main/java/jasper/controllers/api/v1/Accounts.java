@@ -32,14 +32,12 @@ import curacao.annotations.Route;
 import curacao.annotations.parameters.Path;
 import curacao.annotations.parameters.RequestBody;
 import curacao.annotations.parameters.convenience.ContentType;
-import curacao.core.servlet.HttpRequest;
-import curacao.core.servlet.HttpResponse;
 import curacao.entities.CuracaoEntity;
+import jasper.annotations.Admin;
 import jasper.components.JasperJacksonObjectMapper;
-import jasper.components.admin.AdminAuthenticator;
 import jasper.components.agent.AgentRegistry;
 import jasper.components.users.UserAccountManager;
-import jasper.controllers.api.AbstractAdminApiController;
+import jasper.controllers.api.AbstractApiController;
 import jasper.entities.api.request.v1.CreateUserRequest;
 import jasper.entities.api.request.v1.SetQuotaRequest;
 import jasper.entities.api.request.v1.UpdateUserRequest;
@@ -48,6 +46,7 @@ import jasper.entities.delivery.DeliveryResult;
 import jasper.entities.users.User;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.users.AccountValidationException;
+import jasper.filters.AdminApiAuthenticationFilter;
 import jasper.filters.AllowedHostFilter;
 import jasper.util.PathSegments;
 
@@ -71,7 +70,7 @@ import static curacao.core.servlet.HttpStatus.SC_CREATED;
  * </pre>
  */
 @Controller
-public final class Accounts extends AbstractAdminApiController {
+public final class Accounts extends AbstractApiController {
 
     private static final String USER_ROUTE = "^/api/v1/admin/users/" + USERNAME_SEGMENT;
 
@@ -81,116 +80,77 @@ public final class Accounts extends AbstractAdminApiController {
     @Injectable
     public Accounts(
             final JasperJacksonObjectMapper jasperJacksonObjectMapper,
-            final AdminAuthenticator adminAuthenticator,
             final UserAccountManager userAccountManager,
             final AgentRegistry agentRegistry) {
-        super(jasperJacksonObjectMapper, adminAuthenticator);
+        super(jasperJacksonObjectMapper);
         userAccountManager_ = userAccountManager;
         agentRegistry_ = agentRegistry;
     }
 
     @Route(value = "^/api/v1/admin/users$",
             methods = POST,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity create(
-            final HttpRequest request,
-            final HttpResponse response,
             @ContentType final String contentType,
             @RequestBody final CreateUserRequest account) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) throws Exception {
-                requireJson(contentType);
-                final User user = userAccountManager_.createUser(account.username(), account.password(),
-                        account.fullName(), account.admin());
+        requireJson(contentType);
+        final User user = userAccountManager_.createUser(account.username(), account.password(),
+                account.fullName(), account.admin());
 
-                return status(SC_CREATED, new AccountResponse(user.username()));
-            }
-        }.execute();
+        return status(SC_CREATED, new AccountResponse(user.username()));
     }
 
     @Route(value = USER_ROUTE + "$",
             methods = PUT,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity update(
-            final HttpRequest request,
-            final HttpResponse response,
+            @Admin final User admin,
             @Path("username") final String encodedUsername,
-            @RequestBody final UpdateUserRequest properties) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) {
-                if (properties.enabled() == null || properties.admin() == null) {
-                    throw new AccountValidationException("Both 'enabled' and 'admin' are required.");
-                }
+            @RequestBody final UpdateUserRequest properties) {
+        if (properties.enabled() == null || properties.admin() == null) {
+            throw new AccountValidationException("Both 'enabled' and 'admin' are required.");
+        }
 
-                final String username = PathSegments.decode(encodedUsername);
-                userAccountManager_.updateGeneral(admin.username(), username, properties.fullName(),
-                        properties.enabled(), properties.admin());
+        final String username = PathSegments.decode(encodedUsername);
+        userAccountManager_.updateGeneral(admin.username(), username, properties.fullName(),
+                properties.enabled(), properties.admin());
 
-                return ok(new AccountResponse(username));
-            }
-        }.execute();
+        return ok(new AccountResponse(username));
     }
 
     @Route(value = USER_ROUTE + "/quota$",
             methods = PUT,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity setQuota(
-            final HttpRequest request,
-            final HttpResponse response,
             @Path("username") final String encodedUsername,
             @RequestBody final SetQuotaRequest quota) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) throws Exception {
-                final String username = PathSegments.decode(encodedUsername);
-                userAccountManager_.setQuota(username, quota.storageMegabytes(), quota.messages());
+        final String username = PathSegments.decode(encodedUsername);
+        userAccountManager_.setQuota(username, quota.storageMegabytes(), quota.messages());
 
-                return ok(new AccountResponse(username));
-            }
-        }.execute();
+        return ok(new AccountResponse(username));
     }
 
     @Route(value = USER_ROUTE + "/sessions$",
             methods = DELETE,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity disconnect(
-            final HttpRequest request,
-            final HttpResponse response,
-            @Path("username") final String encodedUsername) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) {
-                final String username = PathSegments.decode(encodedUsername);
-                userAccountManager_.disconnect(username);
+            @Path("username") final String encodedUsername) {
+        final String username = PathSegments.decode(encodedUsername);
+        userAccountManager_.disconnect(username);
 
-                return ok(new AccountResponse(username));
-            }
-        }.execute();
+        return ok(new AccountResponse(username));
     }
 
     @Route(value = USER_ROUTE + "$",
             methods = DELETE,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity delete(
-            final HttpRequest request,
-            final HttpResponse response,
+            @Admin final User admin,
             @Path("username") final String encodedUsername) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) throws Exception {
-                final String username = PathSegments.decode(encodedUsername);
-                userAccountManager_.deleteUser(admin.username(), username);
+        final String username = PathSegments.decode(encodedUsername);
+        userAccountManager_.deleteUser(admin.username(), username);
 
-                return ok(new AccountResponse(username));
-            }
-        }.execute();
+        return ok(new AccountResponse(username));
     }
 
     /**
@@ -199,28 +159,21 @@ public final class Accounts extends AbstractAdminApiController {
      */
     @Route(value = USER_ROUTE + "/test-message$",
             methods = POST,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity sendTestMessage(
-            final HttpRequest request,
-            final HttpResponse response,
+            @Admin final User admin,
             @ContentType final String contentType,
             @Path("username") final String encodedUsername) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) throws Exception {
-                requireJson(contentType);
-                final User user = userAccountManager_.getUser(PathSegments.decode(encodedUsername));
-                final DeliveryResult result = agentRegistry_.getJasperAgent().sendTestMessage(user,
-                        admin.username());
-                if (!result.delivered()) {
-                    throw new ApiException(SC_CONFLICT, "Jasper couldn't deliver the test message to "
-                            + user.username() + ": " + result.error());
-                }
+        requireJson(contentType);
+        final User user = userAccountManager_.getUser(PathSegments.decode(encodedUsername));
+        final DeliveryResult result = agentRegistry_.getJasperAgent().sendTestMessage(user,
+                admin.username());
+        if (!result.delivered()) {
+            throw new ApiException(SC_CONFLICT, "Jasper couldn't deliver the test message to "
+                    + user.username() + ": " + result.error());
+        }
 
-                return ok(new AccountResponse(user.username()));
-            }
-        }.execute();
+        return ok(new AccountResponse(user.username()));
     }
 
 }

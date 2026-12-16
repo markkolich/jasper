@@ -31,11 +31,9 @@ import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
 import curacao.annotations.parameters.Path;
-import curacao.core.servlet.HttpRequest;
 import curacao.core.servlet.HttpResponse;
 import curacao.entities.CuracaoEntity;
 import jasper.components.JasperJacksonObjectMapper;
-import jasper.components.admin.AdminAuthenticator;
 import jasper.components.imap.ImapConfig;
 import jasper.components.imap.JamesImapServer;
 import jasper.components.profile.MobileConfig;
@@ -43,11 +41,12 @@ import jasper.components.profile.ServerCertificate;
 import jasper.components.smtp.JamesSmtpServer;
 import jasper.components.smtp.SmtpConfig;
 import jasper.components.users.UserRepository;
-import jasper.controllers.api.AbstractAdminApiController;
+import jasper.controllers.api.AbstractApiController;
 import jasper.entities.api.response.MobileConfigEntity;
 import jasper.entities.users.User;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.api.ApiNotFoundException;
+import jasper.filters.AdminApiAuthenticationFilter;
 import jasper.filters.AllowedHostFilter;
 import jasper.util.PathSegments;
 import jasper.util.Usernames;
@@ -75,7 +74,7 @@ import static curacao.core.servlet.HttpStatus.SC_CONFLICT;
  * password and nothing secret, so like the rest of this API it needs no login.
  */
 @Controller
-public final class Profiles extends AbstractAdminApiController {
+public final class Profiles extends AbstractApiController {
 
     private final ImapConfig imapConfig_;
     private final SmtpConfig smtpConfig_;
@@ -87,14 +86,13 @@ public final class Profiles extends AbstractAdminApiController {
     @Injectable
     public Profiles(
             final JasperJacksonObjectMapper jasperJacksonObjectMapper,
-            final AdminAuthenticator adminAuthenticator,
             final ImapConfig imapConfig,
             final SmtpConfig smtpConfig,
             final JamesImapServer imapServer,
             final JamesSmtpServer smtpServer,
             final UserRepository userRepository,
             final ServerCertificate serverCertificate) {
-        super(jasperJacksonObjectMapper, adminAuthenticator);
+        super(jasperJacksonObjectMapper);
         imapConfig_ = imapConfig;
         smtpConfig_ = smtpConfig;
         imapServer_ = imapServer;
@@ -122,18 +120,11 @@ public final class Profiles extends AbstractAdminApiController {
      */
     @Route(value = "^/api/v1/admin/users/" + USERNAME_SEGMENT + "/mobileconfig$",
             methods = GET,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity getMobileConfigForUserAsAdmin(
-            final HttpRequest request,
             final HttpResponse response,
-            @Path("username") final String encodedUsername) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) {
-                return toMobileConfig(encodedUsername, response);
-            }
-        }.execute();
+            @Path("username") final String encodedUsername) {
+        return toMobileConfig(encodedUsername, response);
     }
 
     private CuracaoEntity toMobileConfig(

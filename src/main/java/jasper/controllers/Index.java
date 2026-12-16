@@ -29,17 +29,13 @@ package jasper.controllers;
 import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
-import curacao.core.servlet.HttpRequest;
-import curacao.core.servlet.HttpResponse;
-import curacao.entities.mediatype.document.TextPlainUtf8CuracaoEntity;
-import jasper.components.admin.AdminAuthenticator;
+import curacao.freemarker.entities.FreeMarkerContent;
 import jasper.components.freemarker.JasperFreeMarkerContent;
 import jasper.components.vite.ViteManifest;
-import jasper.entities.users.User;
+import jasper.filters.AdminApiAuthenticationFilter;
 import jasper.filters.AllowedHostFilter;
 
 import static curacao.annotations.Route.Method.GET;
-import static curacao.core.servlet.HttpStatus.SC_UNAUTHORIZED;
 
 /**
  * The one HTML page: FreeMarker renders the shell (build version, context path, server name, and
@@ -58,40 +54,21 @@ public final class Index {
 
     private static final String TEMPLATE_ATTR_VITE = "vite";
 
-    private final AdminAuthenticator adminAuthenticator_;
     private final ViteManifest viteManifest_;
 
     @Injectable
     public Index(
-            final AdminAuthenticator adminAuthenticator,
             final ViteManifest viteManifest) {
-        adminAuthenticator_ = adminAuthenticator;
         viteManifest_ = viteManifest;
     }
 
     @Route(value = "^(?!/api/|/static/).*$",
             methods = GET,
-            filters = AllowedHostFilter.class)
-    public Object index(
-            final HttpRequest request,
-            final HttpResponse response) throws Exception {
-        // The page, or a line of text in its place: Curacao renders either by what it is.
-        return new AbstractBasicAuthClosure<>(adminAuthenticator_, request, response) {
-            @Override
-            public Object authorized(
-                    final User admin) {
-                return JasperFreeMarkerContent.newHtmlBuilder("templates/index.ftl")
-                        .withAttr(TEMPLATE_ATTR_VITE, viteManifest_.getAssets())
-                        .build();
-            }
-
-            @Override
-            public Object unauthorized() {
-                return new TextPlainUtf8CuracaoEntity(SC_UNAUTHORIZED, "Remote Manager is for administrators. "
-                        + "Reload the page to log in with the username and password of an account that has "
-                        + "administrator rights.");
-            }
-        }.execute();
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
+    public FreeMarkerContent index() {
+        return JasperFreeMarkerContent.newHtmlBuilder("templates/index.ftl")
+                .withAttr(TEMPLATE_ATTR_VITE, viteManifest_.getAssets())
+                .build();
     }
 
 }

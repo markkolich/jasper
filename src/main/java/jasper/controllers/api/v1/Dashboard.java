@@ -30,15 +30,14 @@ import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
 import curacao.annotations.parameters.Path;
-import curacao.core.servlet.HttpRequest;
-import curacao.core.servlet.HttpResponse;
 import curacao.entities.CuracaoEntity;
+import jasper.annotations.Admin;
 import jasper.components.JasperJacksonObjectMapper;
-import jasper.components.admin.AdminAuthenticator;
 import jasper.components.views.View;
 import jasper.components.views.Views;
-import jasper.controllers.api.AbstractAdminApiController;
+import jasper.controllers.api.AbstractApiController;
 import jasper.entities.users.User;
+import jasper.filters.AdminApiAuthenticationFilter;
 import jasper.filters.AllowedHostFilter;
 import jasper.util.PathSegments;
 
@@ -56,78 +55,46 @@ import static curacao.annotations.Route.Method.GET;
  * </pre>
  */
 @Controller
-public final class Dashboard extends AbstractAdminApiController {
+public final class Dashboard extends AbstractApiController {
 
     private final Views views_;
 
     @Injectable
     public Dashboard(
             final JasperJacksonObjectMapper jasperJacksonObjectMapper,
-            final AdminAuthenticator adminAuthenticator,
             final Views views) {
-        super(jasperJacksonObjectMapper, adminAuthenticator);
+        super(jasperJacksonObjectMapper);
         views_ = views;
     }
 
     @Route(value = "^/api/v1/admin/server$",
             methods = GET,
-            filters = AllowedHostFilter.class)
-    public CuracaoEntity server(
-            final HttpRequest request,
-            final HttpResponse response) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) {
-                return ok(views_.server());
-            }
-        }.execute();
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
+    public CuracaoEntity server() {
+        return ok(views_.server());
     }
 
     @Route(value = "^/api/v1/admin/users$",
             methods = GET,
-            filters = AllowedHostFilter.class)
-    public CuracaoEntity users(
-            final HttpRequest request,
-            final HttpResponse response) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) throws Exception {
-                return ok(views_.users());
-            }
-        }.execute();
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
+    public CuracaoEntity users() throws Exception {
+        return ok(views_.users());
     }
 
     @Route(value = "^/api/v1/admin/users/" + USERNAME_SEGMENT + "$",
             methods = GET,
-            filters = AllowedHostFilter.class)
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
     public CuracaoEntity user(
-            final HttpRequest request,
-            final HttpResponse response,
+            @Admin final User admin,
             @Path("username") final String username) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) throws Exception {
-                return ok(views_.user(PathSegments.decode(username), admin.username()));
-            }
-        }.execute();
+        return ok(views_.user(PathSegments.decode(username), admin.username()));
     }
 
     @Route(value = "^/api/v1/admin/diagnostics$",
             methods = GET,
-            filters = AllowedHostFilter.class)
-    public CuracaoEntity diagnostics(
-            final HttpRequest request,
-            final HttpResponse response) throws Exception {
-        return new AbstractAdminApiClosure(request, response) {
-            @Override
-            public CuracaoEntity authorized(
-                    final User admin) throws Exception {
-                return ok(views_.diagnostics());
-            }
-        }.execute();
+            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
+    public CuracaoEntity diagnostics() throws Exception {
+        return ok(views_.diagnostics());
     }
 
 }
