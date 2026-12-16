@@ -51,7 +51,8 @@ public final class KeystoreTlsEndToEndTest extends AbstractTlsEndToEndTest {
             keystore.load(is, KEYSTORE_PASSWORD);
         }
 
-        return (X509Certificate) keystore.getCertificate(keystore.aliases().nextElement());
+        final String alias = keystore.aliases().nextElement();
+        return (X509Certificate) keystore.getCertificate(alias);
     }
 
 }

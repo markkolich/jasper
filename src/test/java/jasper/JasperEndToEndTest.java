@@ -88,7 +88,11 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
         final JsonNode mailboxes = getJson("/users/bob@example.com/mailboxes").path("mailboxes");
 
         final List<String> names = Lists.newArrayList();
-        mailboxes.forEach(m -> names.add(m.path("name").asText()));
+        for (final JsonNode m : mailboxes) {
+            final String name = m.path("name").asText();
+            names.add(name);
+        }
+
         assertTrue(names.containsAll(List.of("INBOX", "Sent", "Drafts", "Trash", "Junk", "Archive")), names::toString);
     }
 
@@ -281,8 +285,11 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
     @Test
     public void mailboxListingReportsSpecialUseTest() throws Exception {
         final Map<String, String> specialUse = Maps.newHashMap();
-        getJson("/users/alice/mailboxes").path("mailboxes").forEach(m ->
-                specialUse.put(m.path("name").asText(), m.path("specialUse").asText(null)));
+        for (final JsonNode m : getJson("/users/alice/mailboxes").path("mailboxes")) {
+            final String name = m.path("name").asText();
+            final String attribute = m.path("specialUse").asText(null);
+            specialUse.put(name, attribute);
+        }
 
         SPECIAL_USE.forEach((name, attribute) -> assertEquals(attribute, specialUse.get(name)));
         assertNull(specialUse.get("INBOX"));

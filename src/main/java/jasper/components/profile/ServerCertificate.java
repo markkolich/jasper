@@ -146,8 +146,9 @@ public final class ServerCertificate {
     private List<X509Certificate> readKeystore(
             final Path keystore) throws IOException, GeneralSecurityException {
         final KeyStore store = KeyStore.getInstance(imapConfig_.getTlsKeystoreType());
+        final char[] password = imapConfig_.getTlsPassword().map(String::toCharArray).orElse(null);
         try (InputStream is = Files.newInputStream(keystore)) {
-            store.load(is, imapConfig_.getTlsPassword().map(String::toCharArray).orElse(null));
+            store.load(is, password);
         }
 
         for (final String alias : Collections.list(store.aliases())) {

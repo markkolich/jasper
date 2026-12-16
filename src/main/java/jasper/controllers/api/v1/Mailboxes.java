@@ -54,6 +54,7 @@ import org.apache.james.core.Username;
 import org.apache.james.mailbox.MailboxManager;
 import org.apache.james.mailbox.MailboxSession;
 import org.apache.james.mailbox.model.MailboxConstants;
+import org.apache.james.mailbox.model.MailboxCounters;
 import org.apache.james.mailbox.model.MailboxMetaData;
 import org.apache.james.mailbox.model.search.MailboxQuery;
 
@@ -135,7 +136,8 @@ public final class Mailboxes extends AbstractApiController {
                     .collectList()
                     .block();
 
-            return ok(new MailboxesResponse(session.getUser().asString(), mailboxes));
+            final Username user = session.getUser();
+            return ok(new MailboxesResponse(user.asString(), mailboxes));
         } finally {
             mailboxManager_.endProcessingRequest(session);
         }
@@ -172,8 +174,10 @@ public final class Mailboxes extends AbstractApiController {
     private MailboxesResponse.Mailbox toMailbox(
             final MailboxMetaData metaData) {
         final String name = metaData.getPath().getName();
+        final MailboxCounters counters = metaData.getCounters();
+
         return new MailboxesResponse.Mailbox(name, mailboxTyper_.getSpecialUseAttribute(name).orElse(null),
-                metaData.getCounters().getCount(), metaData.getCounters().getUnseen());
+                counters.getCount(), counters.getUnseen());
     }
 
     private MailboxSession openSession(

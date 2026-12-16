@@ -27,6 +27,7 @@
 package jasper;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.commons.net.imap.IMAPClient;
 import org.junit.jupiter.api.Test;
 
@@ -92,7 +93,8 @@ public final class AdminApiEndToEndTest extends AbstractAdminApiEndToEndTest {
         assertTrue(label(diagnostics.path("jvm"), "Heap").contains(" max"), diagnostics.path("jvm").toString());
         boolean timed = false;
         for (final JsonNode metric : diagnostics.path("metrics")) {
-            timed |= "timer".equals(metric.path("type").asText()) && metric.path("count").asLong() > 0;
+            final String type = metric.path("type").asText();
+            timed |= "timer".equals(type) && metric.path("count").asLong() > 0;
         }
 
         assertTrue(timed, diagnostics.path("metrics").toString());
@@ -141,8 +143,8 @@ public final class AdminApiEndToEndTest extends AbstractAdminApiEndToEndTest {
             assertTrue(refused.body().contains("reserved"), refused.body());
         }
 
-        assertEquals(400, send(ADMIN, "POST", "/admin/users",
-                newUser("erin", null).put("password", "short")).statusCode());
+        final ObjectNode shortPassword = newUser("erin", null).put("password", "short");
+        assertEquals(400, send(ADMIN, "POST", "/admin/users", shortPassword).statusCode());
         assertEquals(400, send(ADMIN, "POST", "/admin/users",
                 MAPPER.createObjectNode().put("username", "erin")).statusCode());
         assertFalse(canLogIn("erin", USER_PASSWORD));
@@ -326,7 +328,8 @@ public final class AdminApiEndToEndTest extends AbstractAdminApiEndToEndTest {
      */
     @Test
     public void adminNamedWithCapitalsCannotLockThemselvesOutTest() throws Exception {
-        assertEquals(201, send(ADMIN, "POST", "/admin/users", newUser("Zed", null).put("admin", true)).statusCode());
+        final ObjectNode newAdmin = newUser("Zed", null).put("admin", true);
+        assertEquals(201, send(ADMIN, "POST", "/admin/users", newAdmin).statusCode());
 
         final String zed = credentials("ZED", USER_PASSWORD);
         final JsonNode own = json(send(zed, "GET", "/admin/users/Zed", null));
@@ -347,7 +350,8 @@ public final class AdminApiEndToEndTest extends AbstractAdminApiEndToEndTest {
      */
     @Test
     public void demotedAdminIsLockedOutTest() throws Exception {
-        assertEquals(201, send(ADMIN, "POST", "/admin/users", newUser("ivy", null).put("admin", true)).statusCode());
+        final ObjectNode newAdmin = newUser("ivy", null).put("admin", true);
+        assertEquals(201, send(ADMIN, "POST", "/admin/users", newAdmin).statusCode());
 
         final String ivy = credentials("ivy", USER_PASSWORD);
         assertEquals(200, send(ivy, "GET", "/admin/users", null).statusCode());
@@ -362,7 +366,8 @@ public final class AdminApiEndToEndTest extends AbstractAdminApiEndToEndTest {
             final JsonNode rows,
             final String label) {
         for (final JsonNode row : rows) {
-            if (label.equals(row.path("label").asText())) {
+            final String rowLabel = row.path("label").asText();
+            if (label.equals(rowLabel)) {
                 return row.path("value").asText();
             }
         }
@@ -386,7 +391,8 @@ public final class AdminApiEndToEndTest extends AbstractAdminApiEndToEndTest {
             final JsonNode users,
             final String username) {
         for (final JsonNode user : users) {
-            if (username.equals(user.path("username").asText())) {
+            final String name = user.path("username").asText();
+            if (username.equals(name)) {
                 return user;
             }
         }

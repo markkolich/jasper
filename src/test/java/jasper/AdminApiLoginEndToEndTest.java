@@ -77,8 +77,9 @@ public final class AdminApiLoginEndToEndTest extends AbstractAdminApiEndToEndTes
      */
     @Test
     public void everyRouteUnderAdminIsBehindTheLoginTest() throws Exception {
+        final ClassLoader classLoader = getClass().getClassLoader();
         int routes = 0;
-        for (final ClassPath.ClassInfo info : ClassPath.from(getClass().getClassLoader())
+        for (final ClassPath.ClassInfo info : ClassPath.from(classLoader)
                 .getTopLevelClassesRecursive("jasper.controllers")) {
             for (final Method method : info.load().getDeclaredMethods()) {
                 final Route route = method.getAnnotation(Route.class);

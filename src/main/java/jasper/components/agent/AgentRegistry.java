@@ -129,7 +129,8 @@ public final class AgentRegistry {
      */
     public boolean isReserved(
             final Username username) {
-        return agents_.containsKey(username.getLocalPart().toLowerCase(Locale.ROOT))
+        final String localPart = username.getLocalPart();
+        return agents_.containsKey(localPart.toLowerCase(Locale.ROOT))
                 && username.getDomainPart().map(localAddresses_::isLocalDomain).orElse(true);
     }
 

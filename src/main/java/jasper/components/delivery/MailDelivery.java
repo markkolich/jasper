@@ -47,9 +47,11 @@ import org.apache.james.core.Username;
 import org.apache.james.mailbox.MailboxManager;
 import org.apache.james.mailbox.MailboxSession;
 import org.apache.james.mailbox.MessageManager;
+import org.apache.james.mailbox.MessageUid;
 import org.apache.james.mailbox.exception.MailboxException;
 import org.apache.james.mailbox.exception.MailboxNotFoundException;
 import org.apache.james.mailbox.exception.OverQuotaException;
+import org.apache.james.mailbox.model.ComposedMessageId;
 import org.apache.james.mailbox.model.MailboxConstants;
 import org.apache.james.mailbox.model.MailboxPath;
 
@@ -136,7 +138,8 @@ public final class MailDelivery {
             final List<DeliveryResult> results = Lists.newArrayList();
             for (final Map.Entry<MailboxPath, MessageManager> mailbox : mailboxes.entrySet()) {
                 final MailboxPath path = mailbox.getKey();
-                final MailboxSession session = sessions.get(path.getUser());
+                final Username user = path.getUser();
+                final MailboxSession session = sessions.get(user);
                 final MessageManager.AppendCommand appendCommand = MessageManager.AppendCommand.builder()
                         .withFlags(flags)
                         // Marked \Recent so that clients treat it as newly arrived mail.
@@ -144,12 +147,13 @@ public final class MailDelivery {
                         .build(traced);
                 try {
                     final MessageManager.AppendResult result = mailbox.getValue().appendMessage(appendCommand, session);
-                    results.add(DeliveryResult.delivered(path.getUser().asString(), path.getName(),
-                            result.getId().getUid().asLong()));
+                    final ComposedMessageId id = result.getId();
+                    final MessageUid uid = id.getUid();
+                    results.add(DeliveryResult.delivered(user.asString(), path.getName(), uid.asLong()));
                 } catch (final OverQuotaException e) {
                     // The one failure reported per target; SMTP's LocalDeliveryHook relies on that
                     // to tell its client the mailbox is full.
-                    results.add(DeliveryResult.failed(path.getUser().asString(), path.getName(),
+                    results.add(DeliveryResult.failed(user.asString(), path.getName(),
                             "The user is over quota: " + e.getMessage()));
                 }
             }

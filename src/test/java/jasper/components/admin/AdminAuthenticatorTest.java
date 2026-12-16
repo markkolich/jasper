@@ -147,7 +147,8 @@ public final class AdminAuthenticatorTest {
         Mockito.when(users_.isAuthentic(ALICE, "a:b:c")).thenReturn(Optional.of(ALICE));
 
         // The scheme in any case, a username in any case, and a password with colons of its own.
-        assertTrue(authenticator_.authenticate(basic("ALICE:a:b:c").replace("Basic", "basic")).isPresent());
+        final String header = basic("ALICE:a:b:c").replace("Basic", "basic");
+        assertTrue(authenticator_.authenticate(header).isPresent());
         Mockito.verify(users_).isAuthentic(ALICE, "a:b:c");
     }
 

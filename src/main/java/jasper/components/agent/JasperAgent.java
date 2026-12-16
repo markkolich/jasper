@@ -184,13 +184,15 @@ public final class JasperAgent implements Agent {
             headers.put(REFERENCES, (references == null) ? messageId : references + " " + messageId);
         }
 
+        final String domain = agentAddress.getDomain().asString();
         final String text = "Hello from Jasper!\n\n"
                 + "I got your message" + ((subject == null) ? "" : " \"" + subject + "\"")
                 + ". For now, saying hello back is all I can do.\n";
+
         return new DeliverMessageRequest(
                 null,
-                DISPLAY_NAME + " <" + NAME + "@" + agentAddress.getDomain().asString() + ">",
-                ImmutableList.of(toAddress(submitter, agentAddress.getDomain().asString())),
+                DISPLAY_NAME + " <" + NAME + "@" + domain + ">",
+                ImmutableList.of(toAddress(submitter, domain)),
                 null,
                 null,
                 toReplySubject(subject),

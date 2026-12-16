@@ -28,6 +28,7 @@ package jasper;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.typesafe.config.ConfigFactory;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
@@ -95,10 +96,12 @@ public abstract class AbstractEndToEndTest {
         // The IMAP and SMTP listeners were bound to port 0 too; ask the status API where they
         // ended up.
         final JsonNode status = getJson("/status");
-        imapPort_ = firstPort(status.path("imap").path("listenAddresses"));
-        imapsPort_ = firstPort(status.path("imap").path("imapsListenAddresses"));
-        smtpPort_ = firstPort(status.path("smtp").path("listenAddresses"));
-        smtpsPort_ = firstPort(status.path("smtp").path("smtpsListenAddresses"));
+        final JsonNode imap = status.path("imap");
+        final JsonNode smtp = status.path("smtp");
+        imapPort_ = firstPort(imap.path("listenAddresses"));
+        imapsPort_ = firstPort(imap.path("imapsListenAddresses"));
+        smtpPort_ = firstPort(smtp.path("listenAddresses"));
+        smtpsPort_ = firstPort(smtp.path("smtpsListenAddresses"));
     }
 
     @AfterAll
@@ -140,7 +143,8 @@ public abstract class AbstractEndToEndTest {
             final String username,
             final String mailbox) throws Exception {
         for (final JsonNode m : getJson("/users/" + username + "/mailboxes").path("mailboxes")) {
-            if (mailbox.equals(m.path("name").asText())) {
+            final String name = m.path("name").asText();
+            if (mailbox.equals(name)) {
                 return m.path("messages").asLong();
             }
         }
@@ -202,8 +206,8 @@ public abstract class AbstractEndToEndTest {
     protected void setMessageQuota(
             final String user,
             @Nullable final Long messages) throws Exception {
-        final HttpResponse<String> response = send(ADMIN, "PUT", "/admin/users/" + user + "/quota",
-                MAPPER.createObjectNode().putNull("storageMegabytes").put("messages", messages));
+        final ObjectNode quota = MAPPER.createObjectNode().putNull("storageMegabytes").put("messages", messages);
+        final HttpResponse<String> response = send(ADMIN, "PUT", "/admin/users/" + user + "/quota", quota);
         assertEquals(200, response.statusCode(), response.body());
     }
 

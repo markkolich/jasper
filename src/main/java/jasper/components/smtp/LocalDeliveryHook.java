@@ -174,9 +174,12 @@ public final class LocalDeliveryHook implements MessageHook {
      */
     private Optional<Agent> toAgent(
             final MailAddress recipient) {
-        return localAddresses_.isLocalDomain(recipient.getDomain())
-                ? Optional.ofNullable(agents_.get(recipient.getLocalPart().toLowerCase(Locale.ROOT)))
-                : Optional.empty();
+        if (!localAddresses_.isLocalDomain(recipient.getDomain())) {
+            return Optional.empty();
+        }
+
+        final String localPart = recipient.getLocalPart();
+        return Optional.ofNullable(agents_.get(localPart.toLowerCase(Locale.ROOT)));
     }
 
     private HookResult deliver(

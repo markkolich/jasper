@@ -80,7 +80,8 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
         assertEquals("Archive", deliveries.get(1).path("mailbox").asText());
         assertTrue(deliveries.get(1).path("delivered").asBoolean());
 
-        final String raw = fetchRaw(BOB, "Archive", deliveries.get(1).path("uid").asLong());
+        final long uid = deliveries.get(1).path("uid").asLong();
+        final String raw = fetchRaw(BOB, "Archive", uid);
         assertTrue(raw.contains("From: Home Assistant <ha@home.lan>"), raw);
         assertTrue(raw.contains("To: Alice <alice@home.lan>, bob@example.com"), raw);
         assertTrue(raw.contains("Subject: Garage door is open"), raw);
@@ -98,8 +99,7 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
 
         // The JSON "\n" was stored as CRLF (RFC 5322): the body's IMAP literal is exactly this long.
         final String expectedBody = "The garage door has been open for 10 minutes=2E\r\nClose it?";
-        final String bodyText = fetch(BOB, "Archive", deliveries.get(1).path("uid").asLong(),
-                "(BODY.PEEK[TEXT])").getFirst();
+        final String bodyText = fetch(BOB, "Archive", uid, "(BODY.PEEK[TEXT])").getFirst();
         assertTrue(bodyText.endsWith("{" + expectedBody.length() + "}"), bodyText);
     }
 

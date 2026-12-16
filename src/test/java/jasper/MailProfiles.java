@@ -80,8 +80,11 @@ public final class MailProfiles {
         // The document nests as plist > dict > (key PayloadContent, array > dict, dict, ...).
         final Node payloads = document.getElementsByTagName("array").item(0);
         for (Node node = payloads.getFirstChild(); node != null; node = node.getNextSibling()) {
-            if (node instanceof Element payload && payloadType.equals(values(payload).get("PayloadType"))) {
-                return Optional.of(values(payload));
+            if (node instanceof Element payload) {
+                final Map<String, String> values = values(payload);
+                if (payloadType.equals(values.get("PayloadType"))) {
+                    return Optional.of(values);
+                }
             }
         }
 

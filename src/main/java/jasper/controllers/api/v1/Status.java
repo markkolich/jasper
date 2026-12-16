@@ -39,6 +39,7 @@ import jasper.components.users.UserRepository;
 import jasper.controllers.api.AbstractApiController;
 import jasper.entities.api.response.ApiResponseEntity;
 import jasper.entities.api.response.v1.StatusResponse;
+import jasper.entities.users.User;
 
 import java.net.InetSocketAddress;
 import java.util.List;
@@ -71,6 +72,7 @@ public final class Status extends AbstractApiController {
             methods = GET)
     public ApiResponseEntity<StatusResponse> status() {
         final BuildVersion buildVersion = BuildVersion.getInstance();
+        final List<User> users = userRepository_.getUsers();
 
         return ok(new StatusResponse(
                 buildVersion.getVersion(),
@@ -85,7 +87,7 @@ public final class Status extends AbstractApiController {
                         toStrings(smtpServer_.getListenAddresses()),
                         toStrings(smtpServer_.getSmtpsListenAddresses()),
                         smtpServer_.isStartTlsSupported()),
-                userRepository_.getUsers().size()));
+                users.size()));
     }
 
     private static List<String> toStrings(

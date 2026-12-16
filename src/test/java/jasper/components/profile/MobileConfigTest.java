@@ -41,7 +41,8 @@ public final class MobileConfigTest {
 
     @Test
     public void describesTheAccountTest() throws Exception {
-        final Map<String, String> account = MailProfiles.accountPayload(profile("mark", "Mark").toXml());
+        final String xml = profile("mark", "Mark").toXml();
+        final Map<String, String> account = MailProfiles.accountPayload(xml);
 
         assertEquals("com.apple.mail.managed", account.get("PayloadType"));
         assertEquals("EmailTypeIMAP", account.get("EmailAccountType"));
@@ -82,7 +83,8 @@ public final class MobileConfigTest {
         assertTrue(xml.contains("<string>com.apple.security.root</string>"), xml);
         assertEquals("mark", MailProfiles.accountPayload(xml).get("IncomingMailServerUsername"));
 
-        assertTrue(MailProfiles.certificate(profile("mark", "Mark").toXml()).isEmpty());
+        final String withoutCertificate = profile("mark", "Mark").toXml();
+        assertTrue(MailProfiles.certificate(withoutCertificate).isEmpty());
     }
 
     /**
@@ -115,9 +117,12 @@ public final class MobileConfigTest {
      */
     @Test
     public void identifiersAreStablePerUserAndServerTest() throws Exception {
-        final Map<String, String> first = MailProfiles.accountPayload(profile("mark", "Mark").toXml());
-        final Map<String, String> again = MailProfiles.accountPayload(profile("mark", "Mark S.").toXml());
-        final Map<String, String> other = MailProfiles.accountPayload(profile("alice", "Alice").toXml());
+        final String firstXml = profile("mark", "Mark").toXml();
+        final String againXml = profile("mark", "Mark S.").toXml();
+        final String otherXml = profile("alice", "Alice").toXml();
+        final Map<String, String> first = MailProfiles.accountPayload(firstXml);
+        final Map<String, String> again = MailProfiles.accountPayload(againXml);
+        final Map<String, String> other = MailProfiles.accountPayload(otherXml);
 
         assertEquals(first.get("PayloadUUID"), again.get("PayloadUUID"));
         assertEquals(first.get("PayloadIdentifier"), again.get("PayloadIdentifier"));

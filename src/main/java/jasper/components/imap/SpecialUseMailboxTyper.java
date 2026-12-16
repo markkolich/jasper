@@ -88,7 +88,8 @@ public final class SpecialUseMailboxTyper implements MailboxTyper {
         final ImmutableMap.Builder<String, MailboxType> builder = ImmutableMap.builder();
         for (final Map.Entry<String, ConfigValue> entry : specialUse.entrySet()) {
             final String mailboxName = entry.getKey();
-            final String role = String.valueOf(entry.getValue().unwrapped()).toLowerCase(Locale.ROOT);
+            final ConfigValue value = entry.getValue();
+            final String role = String.valueOf(value.unwrapped()).toLowerCase(Locale.ROOT);
             final MailboxType type = ROLES.get(role);
             if (type == null) {
                 throw new JasperException("Unknown special-use role '" + role + "' for mailbox '"
@@ -133,7 +134,8 @@ public final class SpecialUseMailboxTyper implements MailboxTyper {
      */
     public Optional<String> getSpecialUseAttribute(
             final String mailboxName) {
-        return Optional.ofNullable(getMailboxType(mailboxName).getRfc6154attributeName());
+        final MailboxType type = getMailboxType(mailboxName);
+        return Optional.ofNullable(type.getRfc6154attributeName());
     }
 
 }

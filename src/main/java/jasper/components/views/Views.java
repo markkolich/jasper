@@ -142,6 +142,7 @@ public final class Views {
         final ImmutableList.Builder<View.UserRow> rows = ImmutableList.builder();
         for (final User user : userAccountManager_.getUsers()) {
             final QuotaUsage quota = userAccountManager_.getQuotaUsage(user);
+            final List<ConnectionDescription> connections = userAccountManager_.getConnections(user);
             rows.add(new View.UserRow(
                     user.username(),
                     user.fullName(),
@@ -152,7 +153,7 @@ public final class Views {
                     quota.messagesUsed(),
                     Formatting.bytes(quota.storageUsedBytes()),
                     (quota.storageLimitBytes() == null) ? UNLIMITED : Formatting.bytes(quota.storageLimitBytes()),
-                    userAccountManager_.getConnections(user).size()));
+                    connections.size()));
         }
 
         final List<View.AgentRow> agents = agentRegistry_.getAgents().stream()
@@ -170,12 +171,14 @@ public final class Views {
             final String username,
             final String viewer) throws Exception {
         final User user = userAccountManager_.getUser(username);
+        final String name = user.username();
+
         return new View.User(
-                user.username(),
+                name,
                 user.fullName(),
                 user.enabled(),
                 user.admin(),
-                user.username().equals(viewer),
+                name.equals(viewer),
                 Formatting.timestamp(user.createdAt()),
                 Formatting.timestamp(userAccountManager_.getLastLogin(user)),
                 toQuota(userAccountManager_.getQuotaUsage(user)),
@@ -291,6 +294,7 @@ public final class Views {
         final RuntimeMXBean runtime = ManagementFactory.getRuntimeMXBean();
         final MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
         final MemoryUsage heap = memory.getHeapMemoryUsage();
+        final MemoryUsage nonHeap = memory.getNonHeapMemoryUsage();
         final ThreadMXBean threads = ManagementFactory.getThreadMXBean();
         final ClassLoadingMXBean classes = ManagementFactory.getClassLoadingMXBean();
         final double load = ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
@@ -304,7 +308,7 @@ public final class Views {
                 + ((load < 0) ? "" : String.format(Locale.US, ", load average %.2f", load))));
         rows.add(new View.Row("Heap", Formatting.bytes(heap.getUsed()) + " used, "
                 + Formatting.bytes(heap.getCommitted()) + " committed, " + Formatting.bytes(heap.getMax()) + " max"));
-        rows.add(new View.Row("Non-heap", Formatting.bytes(memory.getNonHeapMemoryUsage().getUsed()) + " used"));
+        rows.add(new View.Row("Non-heap", Formatting.bytes(nonHeap.getUsed()) + " used"));
         for (final BufferPoolMXBean pool : ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class)) {
             rows.add(new View.Row("Buffers, " + pool.getName(), Formatting.count(pool.getCount()) + " using "
                     + Formatting.bytes(pool.getMemoryUsed())));
@@ -360,7 +364,8 @@ public final class Views {
             return new View.Metric(name, "gauge", null, gaugeValue(gauge));
         }
 
-        return new View.Metric(name, metric.getClass().getSimpleName(), null, "");
+        final Class<?> type = metric.getClass();
+        return new View.Metric(name, type.getSimpleName(), null, "");
     }
 
     private static String gaugeValue(

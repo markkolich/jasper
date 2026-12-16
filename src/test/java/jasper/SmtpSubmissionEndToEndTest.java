@@ -27,6 +27,7 @@
 package jasper;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.kolich.buildversion.BuildVersion;
 import org.apache.commons.net.smtp.AuthenticatingSMTPClient;
 import org.apache.commons.net.smtp.AuthenticatingSMTPClient.AUTH_METHOD;
@@ -420,16 +421,16 @@ public final class SmtpSubmissionEndToEndTest extends AbstractEndToEndTest {
 
     private void createUser(
             final String username) throws Exception {
-        final HttpResponse<String> created = send(ADMIN, "POST", "/admin/users",
-                MAPPER.createObjectNode().put("username", username).put("password", USER_PASSWORD));
+        final ObjectNode user = MAPPER.createObjectNode().put("username", username).put("password", USER_PASSWORD);
+        final HttpResponse<String> created = send(ADMIN, "POST", "/admin/users", user);
         assertEquals(201, created.statusCode(), created.body());
     }
 
     private void setEnabled(
             final String username,
             final boolean enabled) throws Exception {
-        final HttpResponse<String> updated = send(ADMIN, "PUT", "/admin/users/" + username,
-                MAPPER.createObjectNode().put("enabled", enabled).put("admin", false));
+        final ObjectNode update = MAPPER.createObjectNode().put("enabled", enabled).put("admin", false);
+        final HttpResponse<String> updated = send(ADMIN, "PUT", "/admin/users/" + username, update);
         assertEquals(200, updated.statusCode(), updated.body());
     }
 

@@ -219,13 +219,16 @@ public final class MessageComposer {
     private static Multipart alternative(
             final String text,
             final String html) throws IOException {
+        final BodyPartBuilder textPart = BodyPartBuilder.create()
+                .setBody(text, "plain", StandardCharsets.UTF_8)
+                .setContentTransferEncoding(QUOTED_PRINTABLE);
+        final BodyPartBuilder htmlPart = BodyPartBuilder.create()
+                .setBody(html, "html", StandardCharsets.UTF_8)
+                .setContentTransferEncoding(QUOTED_PRINTABLE);
+
         return MultipartBuilder.create("alternative")
-                .addBodyPart(BodyPartBuilder.create()
-                        .setBody(text, "plain", StandardCharsets.UTF_8)
-                        .setContentTransferEncoding(QUOTED_PRINTABLE))
-                .addBodyPart(BodyPartBuilder.create()
-                        .setBody(html, "html", StandardCharsets.UTF_8)
-                        .setContentTransferEncoding(QUOTED_PRINTABLE))
+                .addBodyPart(textPart)
+                .addBodyPart(htmlPart)
                 .build();
     }
 

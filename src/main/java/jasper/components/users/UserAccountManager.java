@@ -50,12 +50,15 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.james.core.ConnectionDescription;
 import org.apache.james.core.Username;
 import org.apache.james.core.quota.QuotaCountLimit;
+import org.apache.james.core.quota.QuotaCountUsage;
 import org.apache.james.core.quota.QuotaSizeLimit;
+import org.apache.james.core.quota.QuotaSizeUsage;
 import org.apache.james.mailbox.MailboxManager;
 import org.apache.james.mailbox.MailboxSession;
 import org.apache.james.mailbox.MessageManager;
 import org.apache.james.mailbox.exception.MailboxNotFoundException;
 import org.apache.james.mailbox.model.MailboxConstants;
+import org.apache.james.mailbox.model.MailboxCounters;
 import org.apache.james.mailbox.model.MailboxMetaData;
 import org.apache.james.mailbox.model.MessageRange;
 import org.apache.james.mailbox.model.QuotaRoot;
@@ -156,11 +159,7 @@ public final class UserAccountManager implements ComponentInitializable {
         final MailboxSession session = mailboxManager_.createSystemSession(user.toUsername());
         try {
             return listMailboxes(session).stream()
-                    .map(metaData -> new MailboxSummary(
-                            metaData.getPath().getName(),
-                            mailboxTyper_.getSpecialUseAttribute(metaData.getPath().getName()).orElse(null),
-                            metaData.getCounters().getCount(),
-                            metaData.getCounters().getUnseen()))
+                    .map(this::toSummary)
                     .sorted(Comparator.comparing((MailboxSummary m) -> !MailboxConstants.INBOX.equals(m.name()))
                             .thenComparing(MailboxSummary::name, String.CASE_INSENSITIVE_ORDER))
                     .collect(ImmutableList.toImmutableList());
@@ -172,13 +171,15 @@ public final class UserAccountManager implements ComponentInitializable {
     public QuotaUsage getQuotaUsage(
             final User user) throws Exception {
         final QuotaManager.Quotas quotas = quotaManager_.getQuotas(quotaRoot(user));
+        final QuotaSizeUsage storageUsed = quotas.getStorageQuota().getUsed();
         final QuotaSizeLimit storageLimit = quotas.getStorageQuota().getLimit();
+        final QuotaCountUsage messagesUsed = quotas.getMessageQuota().getUsed();
         final QuotaCountLimit messageLimit = quotas.getMessageQuota().getLimit();
 
         return new QuotaUsage(
-                quotas.getStorageQuota().getUsed().asLong(),
+                storageUsed.asLong(),
                 storageLimit.isUnlimited() ? null : storageLimit.asLong(),
-                quotas.getMessageQuota().getUsed().asLong(),
+                messagesUsed.asLong(),
                 messageLimit.isUnlimited() ? null : messageLimit.asLong());
     }
 
@@ -259,7 +260,8 @@ public final class UserAccountManager implements ComponentInitializable {
 
     public void disconnect(
             final String username) {
-        imapServer_.disconnect(getUser(username).toUsername());
+        final User user = getUser(username);
+        imapServer_.disconnect(user.toUsername());
     }
 
     /**
@@ -349,6 +351,15 @@ public final class UserAccountManager implements ComponentInitializable {
                 .sort(Comparator.comparing((MailboxMetaData m) -> m.getPath().getName()))
                 .collectList()
                 .block();
+    }
+
+    private MailboxSummary toSummary(
+            final MailboxMetaData metaData) {
+        final String name = metaData.getPath().getName();
+        final MailboxCounters counters = metaData.getCounters();
+
+        return new MailboxSummary(name, mailboxTyper_.getSpecialUseAttribute(name).orElse(null), counters.getCount(),
+                counters.getUnseen());
     }
 
     private QuotaRoot quotaRoot(

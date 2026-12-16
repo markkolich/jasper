@@ -121,13 +121,15 @@ public final class IndexPageEndToEndTest extends AbstractEndToEndTest {
 
         final Matcher script = MODULE_SCRIPT.matcher(page);
         assertTrue(script.find(), page);
-        final HttpResponse<String> bundle = getPage(null, script.group(1).substring("/jasper".length()));
+        final String scriptPath = script.group(1).substring("/jasper".length());
+        final HttpResponse<String> bundle = getPage(null, scriptPath);
         assertEquals(200, bundle.statusCode());
         assertTrue(bundle.headers().firstValue("Content-Type").orElse("").contains("javascript"));
         final Matcher stylesheet = STYLESHEET.matcher(page);
 
         assertTrue(stylesheet.find(), page);
-        assertEquals(200, getPage(null, stylesheet.group(1).substring("/jasper".length())).statusCode());
+        final String stylesheetPath = stylesheet.group(1).substring("/jasper".length());
+        assertEquals(200, getPage(null, stylesheetPath).statusCode());
     }
 
 }

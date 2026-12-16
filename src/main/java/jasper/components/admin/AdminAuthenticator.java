@@ -168,7 +168,8 @@ public final class AdminAuthenticator {
         }
 
         try {
-            final byte[] decoded = Base64.getDecoder().decode(authorization.substring(BASIC_SCHEME.length()).trim());
+            final String encoded = authorization.substring(BASIC_SCHEME.length());
+            final byte[] decoded = Base64.getDecoder().decode(encoded.trim());
             final String credentials = new String(decoded, StandardCharsets.UTF_8);
             return credentials.contains(":") ? credentials : null;
         } catch (final IllegalArgumentException e) {
