@@ -22,6 +22,7 @@ h3 { margin: 16px 0 4px; font-size: 12px; color: var(--muted); text-transform: u
 .pill.admin { border-color: var(--accent); color: var(--accent); }
 .pill.disabled { border-color: var(--warn); color: var(--warn); }
 .pill.agent { border-color: var(--ok); color: var(--ok); }
+.pill.src { margin-left: 6px; border-color: var(--accent); color: var(--accent); }
 tr.disabled strong { color: var(--muted); }
 .ok { color: var(--ok); }
 .warn { color: var(--warn); }
@@ -40,6 +41,9 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: upp
 td.label { color: var(--muted); white-space: nowrap; width: 1%; }
 /* Long values (paths, JVM arguments) wrap inside their column instead of widening the page. */
 table.facts td:not(.label) { overflow-wrap: anywhere; }
+table.config td.label { white-space: normal; width: 45%; }
+table.config tr.set td:not(.label) code { font-weight: 600; }
+.key { color: var(--muted); font-size: 11px; word-break: break-all; }
 /* Wide tables keep each cell on one line and scroll sideways inside .scroll on a narrow screen. */
 table.wide td { white-space: nowrap; }
 .num { text-align: right; white-space: nowrap; }

@@ -7,7 +7,7 @@ const { data: view, error } = usePoll(api.diagnostics, PAGE_REFRESH_MILLIS);
 
 // The same records as JSON, for scripts and for a closer look.
 const apis = [
-  { label: 'These pages', paths: ['/admin/server', '/admin/users', '/admin/diagnostics'] },
+  { label: 'These pages', paths: ['/admin/server', '/admin/users', '/admin/config', '/admin/diagnostics'] },
   { label: 'Status', paths: ['/status'] },
 ];
 </script>

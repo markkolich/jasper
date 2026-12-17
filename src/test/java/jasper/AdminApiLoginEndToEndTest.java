@@ -49,7 +49,7 @@ public final class AdminApiLoginEndToEndTest extends AbstractAdminApiEndToEndTes
 
     @Test
     public void everyAdminRouteNeedsAnAdministratorTest() throws Exception {
-        for (final String path : List.of("/admin/server", "/admin/users", "/admin/users/alice",
+        for (final String path : List.of("/admin/server", "/admin/users", "/admin/users/alice", "/admin/config",
                 "/admin/users/alice/mobileconfig")) {
             final HttpResponse<String> response = send(null, "GET", path, null);
             assertEquals(401, response.statusCode(), path);
@@ -93,7 +93,7 @@ public final class AdminApiLoginEndToEndTest extends AbstractAdminApiEndToEndTes
 
         // Dashboard's four, the profile, Accounts' six and Utilities' one: proof that the search
         // found them.
-        assertEquals(12, routes);
+        assertEquals(13, routes);
     }
 
     /**

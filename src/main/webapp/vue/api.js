@@ -61,6 +61,7 @@ export const api = {
   deleteUser: (username) => request('DELETE', user(username)),
   // Jasper's own agent puts a test message in the user's INBOX.
   sendTestMessage: (username) => request('POST', `${user(username)}/test-message`, {}),
+  config: () => get('/admin/config'),
   diagnostics: () => get('/admin/diagnostics'),
   // Every message of every user; the mailboxes stay.
   clearAllMail: () => request('DELETE', '/admin/messages'),

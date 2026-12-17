@@ -16,6 +16,7 @@ const sections = [
   { section: 'server', label: 'Server', to: { name: 'server' } },
   { section: 'users', label: 'Users', to: { name: 'users' } },
   { section: 'utilities', label: 'Utilities', to: { name: 'utilities' } },
+  { section: 'config', label: 'Configuration', to: { name: 'config' } },
   { section: 'diagnostics', label: 'Diagnostics', to: { name: 'diagnostics' } },
 ];
 

@@ -92,7 +92,7 @@ public final class AllowedHostFilterTest {
         }
 
         // The index page and the 18 API routes: proof that the search found them.
-        assertEquals(19, routes);
+        assertEquals(20, routes);
     }
 
     private static AllowedHostFilter filter() {

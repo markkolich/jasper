@@ -101,6 +101,26 @@ public final class AdminApiEndToEndTest extends AbstractAdminApiEndToEndTest {
     }
 
     /**
+     * The configuration page lists every setting, with where it came from, and never a secret:
+     * users appear by name, without their password hashes.
+     */
+    @Test
+    public void configurationPageShowsTheSettingsTest() throws Exception {
+        final HttpResponse<String> response = send(ADMIN, "GET", "/admin/config", null);
+        assertEquals(200, response.statusCode(), response.body());
+
+        final JsonNode configuration = json(response);
+        final JsonNode helloName = setting(configuration, "jasper.imap.hello-name");
+        assertEquals("localhost", helloName.path("value").asText());
+        assertEquals("default", helloName.path("source").asText());
+
+        final JsonNode users = setting(configuration, "jasper.users");
+        assertEquals("2: alice, bob@example.com", users.path("value").asText());
+        assertEquals("jasper-test.conf", users.path("source").asText());
+        assertFalse(response.body().contains("$2a$"), response.body());
+    }
+
+    /**
      * Remote Manager links to a user's mail profile under the admin API, where it needs an
      * administrator like everything else there.
      */
@@ -361,6 +381,21 @@ public final class AdminApiEndToEndTest extends AbstractAdminApiEndToEndTest {
     }
 
     // Helpers
+
+    private static JsonNode setting(
+            final JsonNode configuration,
+            final String key) {
+        for (final JsonNode section : configuration.path("sections")) {
+            for (final JsonNode setting : section.path("settings")) {
+                final JsonNode settingKey = setting.path("key");
+                if (key.equals(settingKey.asText())) {
+                    return setting;
+                }
+            }
+        }
+
+        throw new AssertionError("No setting " + key + " in: " + configuration);
+    }
 
     private static String label(
             final JsonNode rows,

@@ -78,7 +78,9 @@ the pages load from it with hot module replacement.
     (HTTP Basic, below): `Dashboard` (GET, one route per page, serving that page's
     `components/views/View` record, built by `components/views/Views` with sizes and times
     already formatted; `users` also lists the agents, and each user's `address`, the username or
-    the username at `AgentRegistry.homeDomain`; `diagnostics` adds JVM internals and every metric
+    the username at `AgentRegistry.homeDomain`; `config` is `components/config/ConfigSummary`,
+    every setting with where its value came from, and never a secret (the TLS password only as
+    set, users only by name); `diagnostics` adds JVM internals and every metric
     in `metrics/JasperMetrics`, the registry JAMES records its command timers in), and `Accounts`
     (create, update, quota, disconnect, delete, all through `UserAccountManager`; and a
     test message, written by `JasperAgent.sendTestMessage` from `jasper@` the first local domain),
@@ -114,7 +116,7 @@ the pages load from it with hot module replacement.
   (`src/main/webapp`: `package.json`, `vite.config.js` and the sources in `vue/`, next to `static/` and `templates/`; Vite 8 + Vue 3 +
   vue-router, no other dependencies) mounts on `#app` and reads the context path, build and server
   name from its data attributes. Routes (`vue/main.js`): `/` (server), `/users`, `/new-user`,
-  `/users/:username` (tabs by `?tab=`), `/utilities`, `/diagnostics`, and a not-found catch-all. There is no login page and
+  `/users/:username` (tabs by `?tab=`), `/utilities`, `/config`, `/diagnostics`, and a not-found catch-all. There is no login page and
   the app doesn't know who is logged in: the browser raises its own prompt when the index page
   is asked for, so the app only loads for an administrator. It sees a 401 from the API only if
   the login stops being valid while it is open and the new prompt is cancelled ("reload the page

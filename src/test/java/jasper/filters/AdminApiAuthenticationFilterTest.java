@@ -116,9 +116,9 @@ public final class AdminApiAuthenticationFilterTest {
             }
         }
 
-        // The page, Dashboard's four, the profile, Accounts' six and Utilities' one: proof that
+        // The page, Dashboard's five, the profile, Accounts' six and Utilities' one: proof that
         // the search found them.
-        assertEquals(13, routes);
+        assertEquals(14, routes);
     }
 
     private static boolean takesTheAdmin(

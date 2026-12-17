@@ -6,6 +6,7 @@ import ServerView from './views/ServerView.vue';
 import UsersView from './views/UsersView.vue';
 import NewUserView from './views/NewUserView.vue';
 import UserView from './views/UserView.vue';
+import ConfigView from './views/ConfigView.vue';
 import DiagnosticsView from './views/DiagnosticsView.vue';
 import UtilitiesView from './views/UtilitiesView.vue';
 import NotFoundView from './views/NotFoundView.vue';
@@ -38,6 +39,7 @@ const router = createRouter({
       meta: { section: 'users', title: (route) => route.params.username },
     },
     { path: '/utilities', name: 'utilities', component: UtilitiesView, meta: { section: 'utilities', title: 'Utilities' } },
+    { path: '/config', name: 'config', component: ConfigView, meta: { section: 'config', title: 'Configuration' } },
     {
       path: '/diagnostics',
       name: 'diagnostics',

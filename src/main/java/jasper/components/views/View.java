@@ -204,4 +204,37 @@ public final class View {
 
     }
 
+    /**
+     * The configuration page: every setting, in sections, as Jasper started with it.
+     */
+    public record Configuration(
+            List<ConfigSection> sections) {
+
+    }
+
+    /**
+     * A group of settings.
+     */
+    public record ConfigSection(
+            String name,
+            List<Setting> settings) {
+
+    }
+
+    /**
+     * One setting.
+     *
+     * <p>{@code key}: the full config key, e.g. {@code jasper.imap.hello-name}. {@code label}: what
+     * it is, in words. {@code value}: its value, formatted for reading (never a secret).
+     * {@code source}: where the value came from: "default", the config file's name (e.g.
+     * "jasper.conf"), or "system properties".
+     */
+    public record Setting(
+            String key,
+            String label,
+            String value,
+            String source) {
+
+    }
+
 }

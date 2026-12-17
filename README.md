@@ -111,6 +111,8 @@ login page of its own: before any of it loads, your browser asks for a username 
 can:
 
 - see server information: listeners, TLS, connections, uptime, memory
+- see the configuration: every setting Jasper started with, and whether it came from Jasper's
+  defaults or your config file (never a secret: the TLS password shows only as set)
 - see diagnostics: the server's internals, totals across all mailboxes, the JVM (memory,
   threads, garbage collection) and every metric JAMES records, such as a timer per IMAP
   command
@@ -578,6 +580,7 @@ a raw message; anything else is a `415`. A username in a path may be percent-enc
 | `GET` | `/admin/server` | what the Server page shows |
 | `GET` | `/admin/users` | what the Users page shows |
 | `GET` | `/admin/users/{user}` | one user: properties, quota, folders, open sessions |
+| `GET` | `/admin/config` | what the Configuration page shows: every setting, and where it came from |
 | `GET` | `/admin/diagnostics` | internals, the JVM, and JAMES's metrics |
 | `GET` | `/admin/users/{user}/mobileconfig` | the profile again, behind the login |
 | `POST` | `/admin/users` | create a user: `{"username", "fullName", "password", "admin"}` |
