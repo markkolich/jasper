@@ -290,7 +290,7 @@ X-Jasper-Delivered: by mail.example.com (Jasper 0.1, build 0bc0a3b); Sat, 12 Dec
 ```
 
 Mail sent over SMTP also has a `Received:` header naming the build, and messages Jasper writes
-itself (the JSON API, its agents) say `X-Mailer: Jasper 0.1, build 0bc0a3b`.
+itself (the JSON API, its agents) say `X-Mailer: Jasper/0bc0a3b (+https://github.com/markkolich/jasper)`.
 
 ### Send it over SMTP
 

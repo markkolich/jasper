@@ -29,12 +29,17 @@ package jasper.util;
 import com.kolich.buildversion.BuildVersion;
 
 /**
- * This build of Jasper, as mail headers name it: "Jasper 0.1, build 0bc0a3b". It goes in the
- * {@code Received:} header and greeting of SMTP, in {@code X-Mailer:} on the messages Jasper
- * writes, and in {@code X-Jasper-Delivered:} on every message it delivers, so that a message says
- * which build handled it.
+ * This build of Jasper, as mail headers name it, so that a message says which build handled it.
+ * {@link #describe()}, "Jasper 0.1, build 0bc0a3b", goes in SMTP's {@code Received:} header and in
+ * {@code X-Jasper-Delivered:} on every message Jasper delivers; {@link #mailer()},
+ * "Jasper/0bc0a3b (+https://github.com/markkolich/jasper)", in the style of an HTTP
+ * {@code User-Agent}, goes in {@code X-Mailer:} on the messages Jasper writes.
  */
 public final class JasperVersion {
+
+    private static final String MAILER_FORMAT = "Jasper/%s (+%s)";
+
+    private static final String PROJECT_URL = "https://github.com/markkolich/jasper";
 
     private JasperVersion() {
     }
@@ -42,6 +47,10 @@ public final class JasperVersion {
     public static String describe() {
         final BuildVersion build = BuildVersion.getInstance();
         return "Jasper " + build.getVersion() + ", build " + build.getBuildNumber();
+    }
+
+    public static String mailer() {
+        return String.format(MAILER_FORMAT, BuildVersion.getInstance().getBuildNumber(), PROJECT_URL);
     }
 
 }

@@ -89,7 +89,8 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
         // Which build wrote it, and which server and build delivered it, and when.
         final String build = "Jasper " + BuildVersion.getInstance().getVersion() + ", build "
                 + BuildVersion.getInstance().getBuildNumber();
-        assertTrue(raw.contains("X-Mailer: " + build), raw);
+        assertTrue(raw.contains("X-Mailer: Jasper/" + BuildVersion.getInstance().getBuildNumber()
+                + " (+https://github.com/markkolich/jasper)"), raw);
         assertTrue(raw.contains("X-Jasper-Delivered: by localhost (" + build + "); "), raw);
         assertTrue(raw.contains("Message-ID: " + body.path("messageId").asText()), raw);
         assertTrue(raw.contains("Content-Type: text/plain; charset=UTF-8"), raw);

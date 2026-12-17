@@ -67,11 +67,12 @@ the pages load from it with hot module replacement.
   - Open, for integrations on localhost: `Status`, `Mailboxes` (list, append a raw message),
     `Messages` (`POST /api/v1/messages`, a JSON-described message), `Tls` (reload), and `Profiles`
     (`/users/{username}/mobileconfig`). `components/delivery/MessageComposer` builds the MIME
-    message with mime4j (and stamps `X-Mailer`); `components/delivery/MailDelivery` appends it to
+    message with mime4j (and stamps `X-Mailer: Jasper/<hash> (+<project URL>)`, from
+    `JasperVersion.mailer()`, in the style of an HTTP `User-Agent`); `components/delivery/MailDelivery` appends it to
     each target's mailbox.
     Every delivery, by any path, goes through `MailDelivery.deliver`, which prepends an
     `X-Jasper-Delivered: by <hello-name> (Jasper <version>, build <hash>); <date>` trace header
-    (it needs `ImapConfig` for the hello name). The version string is `util/JasperVersion`; SMTP's
+    (it needs `ImapConfig` for the hello name). The version string is `JasperVersion.describe()`; SMTP's
     `Received:` header carries it too (`SmtpSubmissionServer.getSoftwareName`), but not the SMTP
     greeting, which anyone can read before logging in.
   - `/api/v1/admin/**`, for Remote Manager, behind an administrator's username and password

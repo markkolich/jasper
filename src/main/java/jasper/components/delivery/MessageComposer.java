@@ -139,7 +139,7 @@ public final class MessageComposer {
 
             message.setDate(new Date());
             message.generateMessageId(messageIdDomain_);
-            message.setField(new RawField(X_MAILER, JasperVersion.describe()));
+            message.setField(new RawField(X_MAILER, JasperVersion.mailer()));
 
             final List<DeliverMessageRequest.Attachment> attachments =
                     Objects.requireNonNullElse(request.attachments(), ImmutableList.of());
