@@ -323,7 +323,8 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
         }
 
         assertTrue(response.startsWith("HTTP/1.1 403 "), response);
-        assertTrue(response.contains("jasper.http.allowed-hosts"), response);
+        assertTrue(response.contains("\"message\":\"Invalid Host\""), response);
+        assertFalse(response.contains("allowed-hosts"), response);
     }
 
     // Helpers

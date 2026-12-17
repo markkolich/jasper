@@ -61,7 +61,8 @@ public final class AllowedHostFilter implements CuracaoRequestFilter {
             final CuracaoContext context) {
         final HttpRequest request = context.getRequest();
         if (!isAllowed(request.getHeader(HttpHeaders.HOST))) {
-            throw new ApiForbiddenException("Open Jasper at one of its allowed hosts: jasper.http.allowed-hosts.");
+            // Says nothing of which hosts are allowed or where they are configured.
+            throw new ApiForbiddenException("Invalid Host");
         }
     }
 
