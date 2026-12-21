@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,6 +26,8 @@
 
 package jasper.exceptions.api;
 
+import com.google.common.collect.Multimap;
+
 import static curacao.core.servlet.HttpStatus.SC_UNAUTHORIZED;
 
 public final class ApiUnauthorizedException extends ApiException {
@@ -39,6 +41,16 @@ public final class ApiUnauthorizedException extends ApiException {
     public ApiUnauthorizedException(
             final String message) {
         super(SC_UNAUTHORIZED, message);
+    }
+
+    /**
+     * A 401 sent with these headers, such as the {@code WWW-Authenticate} challenge that makes a
+     * browser ask for a login.
+     */
+    public ApiUnauthorizedException(
+            final String message,
+            final Multimap<String, String> headers) {
+        super(SC_UNAUTHORIZED, headers, message);
     }
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,10 +26,23 @@
 
 package jasper.entities.api.response.v1;
 
+import jasper.entities.api.response.ApiResponse;
+
+import static com.google.common.base.Preconditions.checkNotNull;
+
+/**
+ * A raw message delivered to one mailbox: the UID it was given there, and {@code size}, its
+ * length in bytes as it was sent.
+ */
 public record AppendMessageResponse(
         String username,
         String mailbox,
         long uid,
-        long size) {
+        long size) implements ApiResponse {
+
+    public AppendMessageResponse {
+        checkNotNull(username, "username cannot be null.");
+        checkNotNull(mailbox, "mailbox cannot be null.");
+    }
 
 }

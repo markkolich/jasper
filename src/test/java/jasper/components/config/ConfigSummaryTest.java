@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -28,7 +28,7 @@ package jasper.components.config;
 
 import com.typesafe.config.Config;
 import com.typesafe.config.ConfigFactory;
-import jasper.components.views.View;
+import jasper.components.views.ConfigurationView;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mockito;
@@ -50,24 +50,25 @@ public final class ConfigSummaryTest {
      */
     @Test
     public void namesWhereEachValueCameFromTest() throws Exception {
-        final View.Configuration configuration = summarize("""
+        final ConfigurationView configuration = summarize("""
                 jasper.imap.hello-name = "mail.example.com"
                 jasper.imap.tls { enabled = true, keystore = "/foobar/jasper.p12", password = "hunter2" }
                 """);
 
-        assertEquals(new View.Setting("jasper.imap.hello-name", "Server name, in greetings, profiles and headers",
-                "mail.example.com", "jasper.conf"), setting(configuration, "jasper.imap.hello-name"));
+        assertEquals(new ConfigurationView.Setting("jasper.imap.hello-name",
+                "Server name, in greetings, profiles and headers", "mail.example.com", "jasper.conf"),
+                setting(configuration, "jasper.imap.hello-name"));
 
-        final View.Setting localDomains = setting(configuration, "jasper.smtp.local-domains");
+        final ConfigurationView.Setting localDomains = setting(configuration, "jasper.smtp.local-domains");
         assertEquals("localhost", localDomains.value());
         assertEquals("default", localDomains.source());
 
         // Left out, so nothing set it: the default.
-        final View.Setting privateKey = setting(configuration, "jasper.imap.tls.private-key");
+        final ConfigurationView.Setting privateKey = setting(configuration, "jasper.imap.tls.private-key");
         assertEquals("none", privateKey.value());
         assertEquals("default", privateKey.source());
 
-        final View.Setting imaps = setting(configuration, "jasper.imap.imaps-bind");
+        final ConfigurationView.Setting imaps = setting(configuration, "jasper.imap.imaps-bind");
         assertEquals("127.0.0.1:1993", imaps.value());
     }
 
@@ -76,16 +77,16 @@ public final class ConfigSummaryTest {
      */
     @Test
     public void neverShowsASecretTest() throws Exception {
-        final View.Configuration configuration = summarize("""
+        final ConfigurationView configuration = summarize("""
                 jasper.imap.tls { enabled = true, keystore = "/foobar/jasper.p12", password = "hunter2" }
                 jasper.users = [ { username = "zed", password = "$2a$04$foobarfoobarfoobarfoobar" } ]
                 """);
 
-        final View.Setting password = setting(configuration, "jasper.imap.tls.password");
+        final ConfigurationView.Setting password = setting(configuration, "jasper.imap.tls.password");
         assertEquals("set", password.value());
         assertEquals("jasper.conf", password.source());
 
-        final View.Setting users = setting(configuration, "jasper.users");
+        final ConfigurationView.Setting users = setting(configuration, "jasper.users");
         assertEquals("1: zed", users.value());
 
         final String everything = configuration.toString();
@@ -98,7 +99,7 @@ public final class ConfigSummaryTest {
      */
     @Test
     public void implicitTlsListenersAreOffWithoutTlsTest() throws Exception {
-        final View.Configuration configuration = summarize("");
+        final ConfigurationView configuration = summarize("");
 
         assertEquals("off", setting(configuration, "jasper.imap.tls.enabled").value());
         assertEquals("not listening: TLS is off", setting(configuration, "jasper.imap.imaps-bind").value());
@@ -107,7 +108,7 @@ public final class ConfigSummaryTest {
         assertEquals("none", setting(configuration, "jasper.users").value());
     }
 
-    private View.Configuration summarize(
+    private ConfigurationView summarize(
             final String file) throws Exception {
         final Path conf = dir_.resolve("jasper.conf");
         Files.writeString(conf, file, StandardCharsets.UTF_8);
@@ -123,11 +124,11 @@ public final class ConfigSummaryTest {
         return new ConfigSummary(jasperConfig).getConfiguration();
     }
 
-    private static View.Setting setting(
-            final View.Configuration configuration,
+    private static ConfigurationView.Setting setting(
+            final ConfigurationView configuration,
             final String key) {
-        for (final View.ConfigSection section : configuration.sections()) {
-            for (final View.Setting setting : section.settings()) {
+        for (final ConfigurationView.Section section : configuration.sections()) {
+            for (final ConfigurationView.Setting setting : section.settings()) {
                 if (key.equals(setting.key())) {
                     return setting;
                 }

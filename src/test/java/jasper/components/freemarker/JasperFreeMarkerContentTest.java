@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -42,8 +42,10 @@ public final class JasperFreeMarkerContentTest {
 
     @Test
     public void htmlBuilderTest() {
-        final FreeMarkerContent ok = JasperFreeMarkerContent.newHtmlBuilder("a.ftl").build();
-        final FreeMarkerContent notFound = JasperFreeMarkerContent.newHtmlBuilder("a.ftl", 404).build();
+        final FreeMarkerContent ok = JasperFreeMarkerContent.newHtmlBuilder("a.ftl")
+                .build();
+        final FreeMarkerContent notFound = JasperFreeMarkerContent.newHtmlBuilder("a.ftl", 404)
+                .build();
 
         assertCompressed(ok);
         assertCompressed(notFound);
@@ -54,8 +56,8 @@ public final class JasperFreeMarkerContentTest {
 
     @Test
     public void plainBuilderHasNoTransformersTest() {
-        final FreeMarkerContent robots =
-                JasperFreeMarkerContent.newBuilder("robots.ftl", MediaType.PLAIN_TEXT_UTF_8).build();
+        final FreeMarkerContent robots = JasperFreeMarkerContent.newBuilder("robots.ftl", MediaType.PLAIN_TEXT_UTF_8)
+                .build();
 
         assertTrue(robots.getTransformers().isEmpty());
         assertEquals(MediaType.PLAIN_TEXT_UTF_8, robots.getMediaType());

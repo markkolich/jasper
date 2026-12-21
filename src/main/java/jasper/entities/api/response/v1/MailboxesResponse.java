@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,20 +26,34 @@
 
 package jasper.entities.api.response.v1;
 
+import jasper.entities.api.response.ApiResponse;
+
+import javax.annotation.Nullable;
 import java.util.List;
+
+import static com.google.common.base.Preconditions.checkNotNull;
 
 public record MailboxesResponse(
         String username,
-        List<Mailbox> mailboxes) {
+        List<Mailbox> mailboxes) implements ApiResponse {
+
+    public MailboxesResponse {
+        checkNotNull(username, "username cannot be null.");
+        checkNotNull(mailboxes, "mailboxes cannot be null.");
+    }
 
     /**
      * A mailbox; {@code specialUse} is its RFC 6154 attribute (e.g. {@code \Sent}), if any.
      */
     public record Mailbox(
             String name,
-            String specialUse,
+            @Nullable String specialUse,
             long messages,
             long unseen) {
+
+        public Mailbox {
+            checkNotNull(name, "name cannot be null.");
+        }
 
     }
 

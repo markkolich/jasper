@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -28,11 +28,17 @@ package jasper.entities.delivery;
 
 import javax.annotation.Nullable;
 
+import static com.google.common.base.Preconditions.checkNotNull;
+
 /**
  * Where to deliver a message: a user, and one of their mailboxes ({@code INBOX} when null).
  */
 public record DeliveryTarget(
         String user,
         @Nullable String mailbox) {
+
+    public DeliveryTarget {
+        checkNotNull(user, "user cannot be null.");
+    }
 
 }

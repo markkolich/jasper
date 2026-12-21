@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -40,6 +40,7 @@ import java.net.URI;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -307,24 +308,39 @@ public final class JasperEndToEndTest extends AbstractEndToEndTest {
      */
     @Test
     public void requestToAnotherHostIsRefusedTest() throws Exception {
+        // An open route, an admin route and the page (the host is checked before the login, so no
+        // prompt), and a POST sent as plain text (before its Content-Type).
+        for (final String request : new String[] {"GET /jasper/api/v1/status", "GET /jasper/api/v1/admin/users",
+                "GET /jasper/users", "POST /jasper/api/v1/messages"}) {
+            final String response = sendToAnotherHost(request);
+            assertTrue(response.startsWith("HTTP/1.1 403 "), request + ": " + response);
+            assertTrue(response.contains("\"message\":\"Invalid Host\""), response);
+            assertFalse(response.contains("allowed-hosts"), response);
+            assertFalse(response.toLowerCase(Locale.ROOT).contains("www-authenticate"), response);
+        }
+    }
+
+    /**
+     * Sends {@code request} ("GET /jasper/api/v1/status", say) addressed to foobar.example, and
+     * answers the whole response.
+     */
+    private String sendToAnotherHost(
+            final String request) throws Exception {
         final URI api = URI.create(apiBaseUri_);
-        final String request = "GET /jasper/api/v1/status HTTP/1.1\r\n"
+        final String message = request + " HTTP/1.1\r\n"
                 + "Host: foobar.example:" + api.getPort() + "\r\n"
+                + "Content-Type: text/plain\r\n"
+                + "Content-Length: 0\r\n"
                 + "Connection: close\r\n\r\n";
-        final String response;
         try (Socket socket = new Socket(api.getHost(), api.getPort())) {
             // Fails instead of hanging should the server ever keep the connection open.
             socket.setSoTimeout(10_000);
             final OutputStream out = socket.getOutputStream();
-            out.write(request.getBytes(StandardCharsets.US_ASCII));
+            out.write(message.getBytes(StandardCharsets.US_ASCII));
             out.flush();
             final InputStream in = socket.getInputStream();
-            response = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
-
-        assertTrue(response.startsWith("HTTP/1.1 403 "), response);
-        assertTrue(response.contains("\"message\":\"Invalid Host\""), response);
-        assertFalse(response.contains("allowed-hosts"), response);
     }
 
     // Helpers

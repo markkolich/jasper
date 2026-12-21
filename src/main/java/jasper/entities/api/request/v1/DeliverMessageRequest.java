@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -41,7 +41,7 @@ import java.util.Map;
  * can be delivered to {@code mark}'s INBOX while addressed to anyone.
  */
 public record DeliverMessageRequest(
-        List<DeliveryTarget> deliverTo,
+        @Nullable List<DeliveryTarget> deliverTo,
         String from,
         @Nullable List<String> to,
         @Nullable List<String> cc,
@@ -61,6 +61,107 @@ public record DeliverMessageRequest(
             String filename,
             @Nullable String contentType,
             String content) {
+
+    }
+
+    /**
+     * Builds a {@code DeliverMessageRequest}, each value named. Nothing is checked here:
+     * {@code MessageComposer} validates the request, as it does a body Jackson binds.
+     */
+    public static final class Builder {
+
+        private @Nullable List<DeliveryTarget> deliverTo_;
+        private String from_;
+        private @Nullable List<String> to_;
+        private @Nullable List<String> cc_;
+        private @Nullable String replyTo_;
+        private @Nullable String subject_;
+        private @Nullable String text_;
+        private @Nullable String html_;
+        private @Nullable Map<String, String> headers_;
+        private @Nullable List<Attachment> attachments_;
+        private @Nullable List<String> flags_;
+
+        public Builder setDeliverTo(
+                @Nullable final List<DeliveryTarget> deliverTo) {
+            deliverTo_ = deliverTo;
+            return this;
+        }
+
+        public Builder setFrom(
+                final String from) {
+            from_ = from;
+            return this;
+        }
+
+        public Builder setTo(
+                @Nullable final List<String> to) {
+            to_ = to;
+            return this;
+        }
+
+        public Builder setCc(
+                @Nullable final List<String> cc) {
+            cc_ = cc;
+            return this;
+        }
+
+        public Builder setReplyTo(
+                @Nullable final String replyTo) {
+            replyTo_ = replyTo;
+            return this;
+        }
+
+        public Builder setSubject(
+                @Nullable final String subject) {
+            subject_ = subject;
+            return this;
+        }
+
+        public Builder setText(
+                @Nullable final String text) {
+            text_ = text;
+            return this;
+        }
+
+        public Builder setHtml(
+                @Nullable final String html) {
+            html_ = html;
+            return this;
+        }
+
+        public Builder setHeaders(
+                @Nullable final Map<String, String> headers) {
+            headers_ = headers;
+            return this;
+        }
+
+        public Builder setAttachments(
+                @Nullable final List<Attachment> attachments) {
+            attachments_ = attachments;
+            return this;
+        }
+
+        public Builder setFlags(
+                @Nullable final List<String> flags) {
+            flags_ = flags;
+            return this;
+        }
+
+        public DeliverMessageRequest build() {
+            return new DeliverMessageRequest(
+                    deliverTo_,
+                    from_,
+                    to_,
+                    cc_,
+                    replyTo_,
+                    subject_,
+                    text_,
+                    html_,
+                    headers_,
+                    attachments_,
+                    flags_);
+        }
 
     }
 

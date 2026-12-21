@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -194,7 +194,9 @@ public abstract class AbstractEndToEndTest {
         if (body == null) {
             request.method(method, HttpRequest.BodyPublishers.noBody());
         } else {
-            request.header("Content-Type", contentType).method(method, HttpRequest.BodyPublishers.ofString(body));
+            request
+                    .header("Content-Type", contentType)
+                    .method(method, HttpRequest.BodyPublishers.ofString(body));
         }
 
         return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
@@ -219,14 +221,18 @@ public abstract class AbstractEndToEndTest {
             @Nullable final String credentials,
             final String path) throws Exception {
         final String root = apiBaseUri_.substring(0, apiBaseUri_.length() - "/api/v1".length());
-        return HTTP.send(authorize(HttpRequest.newBuilder(URI.create(root + path)), credentials).build(),
-                HttpResponse.BodyHandlers.ofString());
+        final HttpRequest request = authorize(HttpRequest.newBuilder(URI.create(root + path)), credentials)
+                .build();
+
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     protected HttpResponse<String> get(
             final String path) throws Exception {
-        return HTTP.send(HttpRequest.newBuilder(URI.create(apiBaseUri_ + path)).build(),
-                HttpResponse.BodyHandlers.ofString());
+        final HttpRequest request = HttpRequest.newBuilder(URI.create(apiBaseUri_ + path))
+                .build();
+
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
     }
 
     /**

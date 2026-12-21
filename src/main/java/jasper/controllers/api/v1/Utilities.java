@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -29,14 +29,11 @@ package jasper.controllers.api.v1;
 import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
-import curacao.entities.CuracaoEntity;
 import jasper.annotations.Admin;
-import jasper.components.JasperJacksonObjectMapper;
 import jasper.components.users.UserAccountManager;
-import jasper.controllers.api.AbstractApiController;
+import jasper.controllers.AbstractAdminController;
+import jasper.entities.api.response.v1.ClearedMailResponse;
 import jasper.entities.users.User;
-import jasper.filters.AdminApiAuthenticationFilter;
-import jasper.filters.AllowedHostFilter;
 
 import static curacao.annotations.Route.Method.DELETE;
 
@@ -52,24 +49,21 @@ import static curacao.annotations.Route.Method.DELETE;
  * without the browser asking Jasper first, which it refuses.
  */
 @Controller
-public final class Utilities extends AbstractApiController {
+public final class Utilities extends AbstractAdminController {
 
     private final UserAccountManager userAccountManager_;
 
     @Injectable
     public Utilities(
-            final JasperJacksonObjectMapper jasperJacksonObjectMapper,
             final UserAccountManager userAccountManager) {
-        super(jasperJacksonObjectMapper);
         userAccountManager_ = userAccountManager;
     }
 
     @Route(value = "^/api/v1/admin/messages$",
-            methods = DELETE,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity clearAllMail(
+            methods = DELETE)
+    public ClearedMailResponse clearAllMail(
             @Admin final User admin) throws Exception {
-        return ok(userAccountManager_.clearAllMail(admin.username()));
+        return new ClearedMailResponse(userAccountManager_.clearAllMail(admin.username()));
     }
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -145,18 +145,13 @@ public final class JasperAgent implements Agent {
                 + "This is a test message from Jasper, sent from Remote Manager by " + requestedBy + ". If you can "
                 + "read it, mail reaches your inbox.\n\n"
                 + "Reply to it and Jasper will answer.\n";
-        final DeliverMessageRequest message = new DeliverMessageRequest(
-                null,
-                DISPLAY_NAME + " <" + NAME + "@" + homeDomain_ + ">",
-                ImmutableList.of(toAddress(user.toUsername(), homeDomain_)),
-                null,
-                null,
-                TEST_SUBJECT,
-                text,
-                null,
-                ImmutableMap.of(AUTO_SUBMITTED, AUTO_GENERATED),
-                null,
-                null);
+        final DeliverMessageRequest message = new DeliverMessageRequest.Builder()
+                .setFrom(DISPLAY_NAME + " <" + NAME + "@" + homeDomain_ + ">")
+                .setTo(ImmutableList.of(toAddress(user.toUsername(), homeDomain_)))
+                .setSubject(TEST_SUBJECT)
+                .setText(text)
+                .setHeaders(ImmutableMap.of(AUTO_SUBMITTED, AUTO_GENERATED))
+                .build();
 
         return deliver(message, user.toUsername());
     }
@@ -189,18 +184,13 @@ public final class JasperAgent implements Agent {
                 + "I got your message" + ((subject == null) ? "" : " \"" + subject + "\"")
                 + ". For now, saying hello back is all I can do.\n";
 
-        return new DeliverMessageRequest(
-                null,
-                DISPLAY_NAME + " <" + NAME + "@" + domain + ">",
-                ImmutableList.of(toAddress(submitter, domain)),
-                null,
-                null,
-                toReplySubject(subject),
-                text,
-                null,
-                headers.build(),
-                null,
-                null);
+        return new DeliverMessageRequest.Builder()
+                .setFrom(DISPLAY_NAME + " <" + NAME + "@" + domain + ">")
+                .setTo(ImmutableList.of(toAddress(submitter, domain)))
+                .setSubject(toReplySubject(subject))
+                .setText(text)
+                .setHeaders(headers.build())
+                .build();
     }
 
     private static String toReplySubject(

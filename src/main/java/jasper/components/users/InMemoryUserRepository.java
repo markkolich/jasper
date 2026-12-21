@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -86,7 +86,8 @@ public final class InMemoryUserRepository implements UserRepository {
         users_ = new ConcurrentHashMap<>();
         lastLogins_ = new ConcurrentHashMap<>();
 
-        pwHasher_ = new PasswordHasher.Builder().build();
+        pwHasher_ = new PasswordHasher.Builder()
+                .build();
         dummyPasswordHash_ = pwHasher_.hash(Long.toHexString(System.nanoTime()));
 
         final Instant now = Instant.now();

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -28,20 +28,17 @@ package jasper.controllers.api.v1;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.io.ByteStreams;
-import com.google.common.net.MediaType;
 import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
 import curacao.annotations.parameters.Path;
-import curacao.annotations.parameters.convenience.ContentType;
+import curacao.entities.ResponseEntity;
 import jakarta.mail.Flags;
-import jasper.components.JasperJacksonObjectMapper;
 import jasper.components.delivery.MailDelivery;
 import jasper.components.imap.SpecialUseMailboxTyper;
 import jasper.components.mailbox.MailboxBackend;
 import jasper.components.users.UserRepository;
-import jasper.controllers.api.AbstractApiController;
-import jasper.entities.api.response.ApiResponseEntity;
+import jasper.controllers.AbstractController;
 import jasper.entities.api.response.v1.AppendMessageResponse;
 import jasper.entities.api.response.v1.MailboxesResponse;
 import jasper.entities.delivery.DeliveryResult;
@@ -49,7 +46,7 @@ import jasper.entities.delivery.DeliveryTarget;
 import jasper.exceptions.api.ApiBadRequestException;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.api.ApiNotFoundException;
-import jasper.filters.AllowedHostFilter;
+import jasper.filters.Rfc822ContentTypeFilter;
 import jasper.util.Usernames;
 import org.apache.james.core.Username;
 import org.apache.james.mailbox.MailboxManager;
@@ -66,6 +63,7 @@ import java.util.List;
 import static curacao.annotations.Route.Method.GET;
 import static curacao.annotations.Route.Method.POST;
 import static curacao.core.servlet.HttpStatus.SC_CREATED;
+import static curacao.core.servlet.HttpStatus.SC_INSUFFICIENT_STORAGE;
 import static curacao.core.servlet.HttpStatus.SC_REQUEST_ENTITY_TOO_LARGE;
 
 /**
@@ -82,17 +80,7 @@ import static curacao.core.servlet.HttpStatus.SC_REQUEST_ENTITY_TOO_LARGE;
  * <p>Note: unauthenticated, so the HTTP listener must stay bound to localhost.
  */
 @Controller
-public final class Mailboxes extends AbstractApiController {
-
-    /**
-     * HTTP 507 Insufficient Storage (RFC 4918): the user's quota is full.
-     */
-    private static final int SC_INSUFFICIENT_STORAGE = 507;
-
-    /**
-     * What a raw message must be posted as.
-     */
-    private static final MediaType RFC822 = MediaType.create("message", "rfc822");
+public final class Mailboxes extends AbstractController {
 
     private static final Comparator<MailboxesResponse.Mailbox> INBOX_FIRST =
             Comparator.comparing(m -> !MailboxConstants.INBOX.equalsIgnoreCase(m.name()));
@@ -107,12 +95,10 @@ public final class Mailboxes extends AbstractApiController {
 
     @Injectable
     public Mailboxes(
-            final JasperJacksonObjectMapper jasperJacksonObjectMapper,
             final UserRepository userRepository,
             final MailboxBackend mailboxBackend,
             final SpecialUseMailboxTyper mailboxTyper,
             final MailDelivery mailDelivery) {
-        super(jasperJacksonObjectMapper);
         userRepository_ = userRepository;
         mailboxManager_ = mailboxBackend.getMailboxManager();
         mailboxTyper_ = mailboxTyper;
@@ -120,9 +106,8 @@ public final class Mailboxes extends AbstractApiController {
     }
 
     @Route(value = "^/api/v1/users/(?<username>[\\w.@+\\-]+)/mailboxes$",
-            methods = GET,
-            filters = AllowedHostFilter.class)
-    public ApiResponseEntity<MailboxesResponse> listMailboxes(
+            methods = GET)
+    public MailboxesResponse listMailboxes(
             @Path("username") final String username) throws Exception {
         final MailboxSession session = openSession(username);
         try {
@@ -139,7 +124,7 @@ public final class Mailboxes extends AbstractApiController {
                     .block();
 
             final Username user = session.getUser();
-            return ok(new MailboxesResponse(user.asString(), mailboxes));
+            return new MailboxesResponse(user.asString(), mailboxes);
         } finally {
             mailboxManager_.endProcessingRequest(session);
         }
@@ -147,13 +132,11 @@ public final class Mailboxes extends AbstractApiController {
 
     @Route(value = "^/api/v1/users/(?<username>[\\w.@+\\-]+)/mailboxes/(?<mailbox>[\\w.\\-]+)/messages$",
             methods = POST,
-            filters = AllowedHostFilter.class)
-    public ApiResponseEntity<AppendMessageResponse> appendMessage(
+            filters = Rfc822ContentTypeFilter.class)
+    public ResponseEntity<AppendMessageResponse> appendMessage(
             @Path("username") final String username,
             @Path("mailbox") final String mailbox,
-            @ContentType final String contentType,
             final InputStream body) throws Exception {
-        requireContentType(contentType, RFC822);
         // Read one byte past the limit so an oversized message can be detected and rejected.
         final byte[] message =
                 ByteStreams.toByteArray(ByteStreams.limit(body, MailDelivery.MAX_MESSAGE_SIZE_BYTES + 1));
@@ -170,8 +153,10 @@ public final class Mailboxes extends AbstractApiController {
             throw new ApiException(SC_INSUFFICIENT_STORAGE, result.error());
         }
 
-        return status(SC_CREATED, new AppendMessageResponse(result.user(), result.mailbox(), result.uid(),
-                message.length));
+        final AppendMessageResponse appended =
+                new AppendMessageResponse(result.user(), result.mailbox(), result.uid(), message.length);
+
+        return ResponseEntity.status(SC_CREATED).body(appended);
     }
 
     private MailboxesResponse.Mailbox toMailbox(

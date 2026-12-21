@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -30,19 +30,17 @@ import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
 import curacao.annotations.parameters.RequestBody;
-import curacao.annotations.parameters.convenience.ContentType;
+import curacao.entities.ResponseEntity;
 import jakarta.mail.Flags;
-import jasper.components.JasperJacksonObjectMapper;
 import jasper.components.delivery.MailDelivery;
 import jasper.components.delivery.MessageComposer;
-import jasper.controllers.api.AbstractApiController;
+import jasper.controllers.AbstractController;
 import jasper.entities.api.request.v1.DeliverMessageRequest;
-import jasper.entities.api.response.ApiResponseEntity;
 import jasper.entities.api.response.v1.DeliverMessageResponse;
 import jasper.entities.delivery.DeliveryResult;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.delivery.InvalidMessageException;
-import jasper.filters.AllowedHostFilter;
+import jasper.filters.JsonContentTypeFilter;
 import org.apache.james.mime4j.dom.Message;
 import org.apache.james.mime4j.message.DefaultMessageWriter;
 
@@ -50,6 +48,8 @@ import java.util.List;
 
 import static curacao.annotations.Route.Method.POST;
 import static curacao.core.servlet.HttpStatus.SC_CREATED;
+import static curacao.core.servlet.HttpStatus.SC_INSUFFICIENT_STORAGE;
+import static curacao.core.servlet.HttpStatus.SC_MULTI_STATUS;
 import static curacao.core.servlet.HttpStatus.SC_REQUEST_ENTITY_TOO_LARGE;
 
 /**
@@ -72,7 +72,7 @@ import static curacao.core.servlet.HttpStatus.SC_REQUEST_ENTITY_TOO_LARGE;
  * <p>Note: unauthenticated, so the HTTP listener must stay bound to localhost.
  */
 @Controller
-public final class Messages extends AbstractApiController {
+public final class Messages extends AbstractController {
 
     /**
      * Largest JSON request body: room for a maximum size message once base64 inflates
@@ -80,36 +80,22 @@ public final class Messages extends AbstractApiController {
      */
     private static final long MAX_REQUEST_BYTES = MailDelivery.MAX_MESSAGE_SIZE_BYTES * 3L / 2L;
 
-    /**
-     * HTTP 207 Multi-Status (RFC 4918): some deliveries succeeded, some didn't.
-     */
-    private static final int SC_MULTI_STATUS = 207;
-
-    /**
-     * HTTP 507 Insufficient Storage (RFC 4918): every recipient is over quota.
-     */
-    private static final int SC_INSUFFICIENT_STORAGE = 507;
-
     private final MessageComposer messageComposer_;
     private final MailDelivery mailDelivery_;
 
     @Injectable
     public Messages(
-            final JasperJacksonObjectMapper jasperJacksonObjectMapper,
             final MessageComposer messageComposer,
             final MailDelivery mailDelivery) {
-        super(jasperJacksonObjectMapper);
         messageComposer_ = messageComposer;
         mailDelivery_ = mailDelivery;
     }
 
     @Route(value = "^/api/v1/messages$",
             methods = POST,
-            filters = AllowedHostFilter.class)
-    public ApiResponseEntity<DeliverMessageResponse> deliverMessage(
-            @ContentType final String contentType,
+            filters = JsonContentTypeFilter.class)
+    public ResponseEntity<DeliverMessageResponse> deliverMessage(
             @RequestBody(maxSizeInBytes = MAX_REQUEST_BYTES) final DeliverMessageRequest request) throws Exception {
-        requireJson(contentType);
         if (request.deliverTo() == null || request.deliverTo().isEmpty()) {
             throw new InvalidMessageException("'deliverTo' must list at least one target, e.g. "
                     + "[{\"user\": \"mark\"}] (mailbox defaults to INBOX).");
@@ -126,17 +112,26 @@ public final class Messages extends AbstractApiController {
 
         final List<DeliveryResult> deliveries = mailDelivery_.deliver(bytes, flags, request.deliverTo());
 
+        final DeliverMessageResponse delivered =
+                new DeliverMessageResponse(message.getMessageId(), bytes.length, deliveries);
+
+        return ResponseEntity.status(statusOf(deliveries)).body(delivered);
+    }
+
+    /**
+     * A 201 when every delivery succeeded, a 207 when some did, and a 507 when none did (every
+     * target over quota).
+     */
+    private static int statusOf(
+            final List<DeliveryResult> deliveries) {
         final long delivered = deliveries.stream().filter(DeliveryResult::delivered).count();
-        final int status;
         if (delivered == deliveries.size()) {
-            status = SC_CREATED;
+            return SC_CREATED;
         } else if (delivered == 0L) {
-            status = SC_INSUFFICIENT_STORAGE;
-        } else {
-            status = SC_MULTI_STATUS;
+            return SC_INSUFFICIENT_STORAGE;
         }
 
-        return status(status, new DeliverMessageResponse(message.getMessageId(), bytes.length, deliveries));
+        return SC_MULTI_STATUS;
     }
 
 }

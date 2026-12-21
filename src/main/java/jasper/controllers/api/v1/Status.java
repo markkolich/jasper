@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -31,16 +31,13 @@ import com.kolich.buildversion.BuildVersion;
 import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
-import jasper.components.JasperJacksonObjectMapper;
 import jasper.components.imap.ImapConfig;
 import jasper.components.imap.JamesImapServer;
 import jasper.components.smtp.JamesSmtpServer;
 import jasper.components.users.UserRepository;
-import jasper.controllers.api.AbstractApiController;
-import jasper.entities.api.response.ApiResponseEntity;
+import jasper.controllers.AbstractController;
 import jasper.entities.api.response.v1.StatusResponse;
 import jasper.entities.users.User;
-import jasper.filters.AllowedHostFilter;
 
 import java.net.InetSocketAddress;
 import java.util.List;
@@ -48,7 +45,7 @@ import java.util.List;
 import static curacao.annotations.Route.Method.GET;
 
 @Controller
-public final class Status extends AbstractApiController {
+public final class Status extends AbstractController {
 
     private final ImapConfig imapConfig_;
     private final JamesImapServer imapServer_;
@@ -57,12 +54,10 @@ public final class Status extends AbstractApiController {
 
     @Injectable
     public Status(
-            final JasperJacksonObjectMapper jasperJacksonObjectMapper,
             final ImapConfig imapConfig,
             final JamesImapServer imapServer,
             final JamesSmtpServer smtpServer,
             final UserRepository userRepository) {
-        super(jasperJacksonObjectMapper);
         imapConfig_ = imapConfig;
         imapServer_ = imapServer;
         smtpServer_ = smtpServer;
@@ -70,13 +65,12 @@ public final class Status extends AbstractApiController {
     }
 
     @Route(value = "^/api/v1/status$",
-            methods = GET,
-            filters = AllowedHostFilter.class)
-    public ApiResponseEntity<StatusResponse> status() {
+            methods = GET)
+    public StatusResponse status() {
         final BuildVersion buildVersion = BuildVersion.getInstance();
         final List<User> users = userRepository_.getUsers();
 
-        return ok(new StatusResponse(
+        return new StatusResponse(
                 buildVersion.getVersion(),
                 buildVersion.getBuildNumber(),
                 new StatusResponse.Imap(
@@ -89,7 +83,7 @@ public final class Status extends AbstractApiController {
                         toStrings(smtpServer_.getListenAddresses()),
                         toStrings(smtpServer_.getSmtpsListenAddresses()),
                         smtpServer_.isStartTlsSupported()),
-                users.size()));
+                users.size());
     }
 
     private static List<String> toStrings(

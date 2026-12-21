@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -30,16 +30,16 @@ import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
 import curacao.annotations.parameters.Path;
-import curacao.entities.CuracaoEntity;
 import jasper.annotations.Admin;
-import jasper.components.JasperJacksonObjectMapper;
 import jasper.components.config.ConfigSummary;
-import jasper.components.views.View;
+import jasper.components.views.ConfigurationView;
+import jasper.components.views.DiagnosticsView;
+import jasper.components.views.ServerView;
+import jasper.components.views.UserView;
+import jasper.components.views.UsersView;
 import jasper.components.views.Views;
-import jasper.controllers.api.AbstractApiController;
+import jasper.controllers.AbstractAdminController;
 import jasper.entities.users.User;
-import jasper.filters.AdminApiAuthenticationFilter;
-import jasper.filters.AllowedHostFilter;
 import jasper.util.PathSegments;
 
 import static curacao.annotations.Route.Method.GET;
@@ -57,56 +57,49 @@ import static curacao.annotations.Route.Method.GET;
  * </pre>
  */
 @Controller
-public final class Dashboard extends AbstractApiController {
+public final class Dashboard extends AbstractAdminController {
 
     private final Views views_;
     private final ConfigSummary configSummary_;
 
     @Injectable
     public Dashboard(
-            final JasperJacksonObjectMapper jasperJacksonObjectMapper,
             final Views views,
             final ConfigSummary configSummary) {
-        super(jasperJacksonObjectMapper);
         views_ = views;
         configSummary_ = configSummary;
     }
 
     @Route(value = "^/api/v1/admin/server$",
-            methods = GET,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity server() {
-        return ok(views_.server());
+            methods = GET)
+    public ServerView server() {
+        return views_.server();
     }
 
     @Route(value = "^/api/v1/admin/users$",
-            methods = GET,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity users() throws Exception {
-        return ok(views_.users());
+            methods = GET)
+    public UsersView users() throws Exception {
+        return views_.users();
     }
 
-    @Route(value = "^/api/v1/admin/users/" + USERNAME_SEGMENT + "$",
-            methods = GET,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity user(
+    @Route(value = "^/api/v1/admin/users/" + USERNAME_PATH + "$",
+            methods = GET)
+    public UserView user(
             @Admin final User admin,
             @Path("username") final String username) throws Exception {
-        return ok(views_.user(PathSegments.decode(username), admin.username()));
+        return views_.user(PathSegments.decode(username), admin.username());
     }
 
     @Route(value = "^/api/v1/admin/config$",
-            methods = GET,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity config() {
-        return ok(configSummary_.getConfiguration());
+            methods = GET)
+    public ConfigurationView config() {
+        return configSummary_.getConfiguration();
     }
 
     @Route(value = "^/api/v1/admin/diagnostics$",
-            methods = GET,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity diagnostics() throws Exception {
-        return ok(views_.diagnostics());
+            methods = GET)
+    public DiagnosticsView diagnostics() throws Exception {
+        return views_.diagnostics();
     }
 
 }

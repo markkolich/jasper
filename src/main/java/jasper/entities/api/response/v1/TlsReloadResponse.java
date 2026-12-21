@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,7 +26,9 @@
 
 package jasper.entities.api.response.v1;
 
+import jasper.entities.api.response.ApiResponse;
+
 public record TlsReloadResponse(
-        boolean reloaded) {
+        boolean reloaded) implements ApiResponse {
 
 }

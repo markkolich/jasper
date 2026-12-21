@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -28,6 +28,8 @@ package jasper.entities.users;
 
 import javax.annotation.Nullable;
 
+import static com.google.common.base.Preconditions.checkNotNull;
+
 /**
  * One of a user's mailboxes, for display.
  *
@@ -38,5 +40,9 @@ public record MailboxSummary(
         @Nullable String specialUse,
         long messages,
         long unseen) {
+
+    public MailboxSummary {
+        checkNotNull(name, "name cannot be null.");
+    }
 
 }

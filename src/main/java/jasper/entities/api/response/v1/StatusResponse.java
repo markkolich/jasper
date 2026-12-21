@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,14 +26,25 @@
 
 package jasper.entities.api.response.v1;
 
+import jasper.entities.api.response.ApiResponse;
+
 import java.util.List;
+
+import static com.google.common.base.Preconditions.checkNotNull;
 
 public record StatusResponse(
         String version,
         String buildNumber,
         Imap imap,
         Smtp smtp,
-        int users) {
+        int users) implements ApiResponse {
+
+    public StatusResponse {
+        checkNotNull(version, "version cannot be null.");
+        checkNotNull(buildNumber, "buildNumber cannot be null.");
+        checkNotNull(imap, "imap cannot be null.");
+        checkNotNull(smtp, "smtp cannot be null.");
+    }
 
     public record Imap(
             List<String> listenAddresses,
@@ -42,12 +53,22 @@ public record StatusResponse(
             boolean requireSsl,
             long connections) {
 
+        public Imap {
+            checkNotNull(listenAddresses, "listenAddresses cannot be null.");
+            checkNotNull(imapsListenAddresses, "imapsListenAddresses cannot be null.");
+        }
+
     }
 
     public record Smtp(
             List<String> listenAddresses,
             List<String> smtpsListenAddresses,
             boolean startTls) {
+
+        public Smtp {
+            checkNotNull(listenAddresses, "listenAddresses cannot be null.");
+            checkNotNull(smtpsListenAddresses, "smtpsListenAddresses cannot be null.");
+        }
 
     }
 

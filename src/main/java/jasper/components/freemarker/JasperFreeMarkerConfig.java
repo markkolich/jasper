@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -36,6 +36,7 @@ import freemarker.cache.TemplateLookupStrategy;
 import freemarker.cache.URLTemplateLoader;
 import freemarker.core.HTMLOutputFormat;
 import freemarker.template.Configuration;
+import freemarker.template.DefaultObjectWrapper;
 import freemarker.template.DefaultObjectWrapperBuilder;
 import freemarker.template.TemplateExceptionHandler;
 import jasper.exceptions.JasperException;
@@ -62,8 +63,10 @@ public final class JasperFreeMarkerConfig {
                 servletContext.getAttribute(CuracaoJettyServer.BASE_RESOURCE_CONTEXT_ATTRIBUTE);
 
         // 2.3.34+ also exposes Java record components as properties, e.g. ${user.username}.
+        final DefaultObjectWrapper objectWrapper = new DefaultObjectWrapperBuilder(Configuration.VERSION_2_3_34)
+                .build();
         freemarkerConfig_ = new Configuration(Configuration.VERSION_2_3_34);
-        freemarkerConfig_.setObjectWrapper(new DefaultObjectWrapperBuilder(Configuration.VERSION_2_3_34).build());
+        freemarkerConfig_.setObjectWrapper(objectWrapper);
         freemarkerConfig_.setDefaultEncoding(StandardCharsets.UTF_8.toString());
         // HTML-escape every ${...} by default: what the index page shows (the server name, the
         // context path) comes from configuration, not from code.

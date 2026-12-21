@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,9 +26,13 @@
 
 package jasper.entities.api.response.v1;
 
+import jasper.entities.api.response.ApiResponse;
+
+import javax.annotation.Nullable;
+
 public record ApiErrorResponse(
         int statusCode,
-        String message,
-        String stackTrace) {
+        @Nullable String message,
+        @Nullable String stackTrace) implements ApiResponse {
 
 }

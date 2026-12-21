@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,13 +26,10 @@
 
 package jasper.filters;
 
-import com.google.common.collect.ImmutableList;
-import com.google.common.reflect.ClassPath;
-import curacao.annotations.Route;
+import com.google.common.collect.ImmutableListMultimap;
 import curacao.context.CuracaoContext;
 import curacao.core.servlet.HttpRequest;
 import curacao.core.servlet.HttpResponse;
-import jasper.annotations.Admin;
 import jasper.components.admin.AdminAuthenticator;
 import jasper.entities.users.User;
 import jasper.exceptions.api.ApiUnauthorizedException;
@@ -40,11 +37,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mockito;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Parameter;
 import java.time.Instant;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -81,55 +75,12 @@ public final class AdminApiAuthenticationFilterTest {
 
             final ApiUnauthorizedException e = assertThrows(ApiUnauthorizedException.class,
                     () -> filter().filter(context), authorization);
-            assertEquals(401, e.getEntity().getStatus());
-            final HttpResponse response = context.getResponse();
-            Mockito.verify(response).addHeader("WWW-Authenticate",
-                    "Basic realm=\"Jasper Remote Manager\", charset=\"UTF-8\"");
+            assertEquals(401, e.getStatus());
+            assertEquals(ImmutableListMultimap.of("WWW-Authenticate",
+                    "Basic realm=\"Jasper Remote Manager\", charset=\"UTF-8\""), e.getHeaders());
+            Mockito.verifyNoInteractions(context.getResponse());
             Mockito.verify(context, Mockito.never()).setProperty(ArgumentMatchers.anyString(), ArgumentMatchers.any());
         }
-    }
-
-    /**
-     * Nothing else checks the login: a route under {@code /api/v1/admin}, or Remote Manager's
-     * page, without the filter would answer anyone, and a route that takes an {@code @Admin}
-     * argument without it has nobody to be given. The filter comes after {@link AllowedHostFilter}, so a
-     * page on another site can't even raise the login prompt. Finds the routes by reflection,
-     * including any added since this test was written.
-     */
-    @Test
-    public void everyAdministratorsRouteListsTheFilterTest() throws Exception {
-        final ClassLoader classLoader = getClass().getClassLoader();
-        int routes = 0;
-        for (final ClassPath.ClassInfo info : ClassPath.from(classLoader)
-                .getTopLevelClassesRecursive("jasper.controllers")) {
-            for (final Method method : info.load().getDeclaredMethods()) {
-                final Route route = method.getAnnotation(Route.class);
-                if (route == null || !(route.value().contains("/admin/") || "Index".equals(info.getSimpleName())
-                        || takesTheAdmin(method))) {
-                    continue;
-                }
-
-                final List<Class<?>> filters = Arrays.asList(route.filters());
-                assertEquals(ImmutableList.of(AllowedHostFilter.class, AdminApiAuthenticationFilter.class), filters,
-                        method.toString());
-                routes++;
-            }
-        }
-
-        // The page, Dashboard's five, the profile, Accounts' six and Utilities' one: proof that
-        // the search found them.
-        assertEquals(14, routes);
-    }
-
-    private static boolean takesTheAdmin(
-            final Method method) {
-        for (final Parameter parameter : method.getParameters()) {
-            if (parameter.isAnnotationPresent(Admin.class)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static AdminApiAuthenticationFilter filter() {

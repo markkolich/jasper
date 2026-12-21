@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -236,7 +236,8 @@ public final class JamesImapServer implements CuracaoComponent {
     }
 
     private List<IMAPServer> getServers() {
-        final ImmutableList.Builder<IMAPServer> servers = ImmutableList.<IMAPServer>builder().add(imapServer_);
+        final ImmutableList.Builder<IMAPServer> servers = ImmutableList.<IMAPServer>builder()
+                .add(imapServer_);
         imapsServer_.ifPresent(servers::add);
 
         return servers.build();

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -42,6 +42,7 @@ import jasper.exceptions.delivery.InvalidMessageException;
 import jasper.exceptions.delivery.UnknownMailboxException;
 import jasper.exceptions.users.UserNotFoundException;
 import jasper.util.JasperVersion;
+import jasper.util.LineEndings;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.james.core.Username;
 import org.apache.james.mailbox.MailboxManager;
@@ -76,7 +77,8 @@ import java.util.regex.Pattern;
 public final class MailDelivery {
 
     /**
-     * Largest message accepted for delivery, before the trace header is added.
+     * Largest message accepted for delivery, before its line endings are made CRLF and the trace
+     * header is added.
      */
     public static final long MAX_MESSAGE_SIZE_BYTES = 25L * 1024L * 1024L;
 
@@ -112,7 +114,8 @@ public final class MailDelivery {
 
     /**
      * Delivers {@code message} to every target, once per distinct user and mailbox, and
-     * returns one result per delivery in the order given.
+     * returns one result per delivery in the order given. A message saved with Unix line
+     * endings is stored with CRLF ones, as IMAP clients expect ({@link LineEndings}).
      *
      * @throws UserNotFoundException if a target names a user that doesn't exist
      * @throws UnknownMailboxException if a target names a mailbox its user doesn't have
@@ -134,7 +137,7 @@ public final class MailDelivery {
                 }
             }
 
-            final byte[] traced = withDeliveryHeader(message);
+            final byte[] traced = withDeliveryHeader(LineEndings.toCrlf(message));
             final List<DeliveryResult> results = Lists.newArrayList();
             for (final Map.Entry<MailboxPath, MessageManager> mailbox : mailboxes.entrySet()) {
                 final MailboxPath path = mailbox.getKey();

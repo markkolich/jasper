@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -50,7 +50,10 @@ public final class JasperJacksonObjectMapper {
         final StreamReadConstraints readConstraints = StreamReadConstraints.builder()
                 .maxStringLength((int) (MailDelivery.MAX_MESSAGE_SIZE_BYTES * 2L))
                 .build();
-        objectMapper_ = JsonMapper.builder(JsonFactory.builder().streamReadConstraints(readConstraints).build())
+        final JsonFactory jsonFactory = JsonFactory.builder()
+                .streamReadConstraints(readConstraints)
+                .build();
+        objectMapper_ = JsonMapper.builder(jsonFactory)
                 // Ignore unknown properties in anything Jackson deserializes.
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 // Write out Instants and Dates as human readable ISO-8601 strings.

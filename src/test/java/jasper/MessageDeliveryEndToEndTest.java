@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -229,6 +229,23 @@ public final class MessageDeliveryEndToEndTest extends AbstractEndToEndTest {
 
         assertEquals(before, inboxMessages(BOB));
         assertEquals(201, post("/messages", "application/json; charset=utf-8", json).statusCode());
+    }
+
+    /**
+     * A message saved with Unix line endings is stored with CRLF ones, which is what IMAP
+     * clients expect: "Hello.\nSecond line.\n" is 20 bytes as posted, 22 as stored.
+     */
+    @Test
+    public void rawMessageWithBareLineFeedsIsStoredWithCrlfTest() throws Exception {
+        final String message = "From: test@example.com\nTo: " + BOB + "\nSubject: Unix line endings\n\n"
+                + "Hello.\nSecond line.\n";
+        final HttpResponse<String> response = post("/users/" + BOB + "/mailboxes/INBOX/messages", RFC822,
+                message);
+        assertEquals(201, response.statusCode(), response.body());
+
+        final long uid = MAPPER.readTree(response.body()).path("uid").asLong();
+        final List<String> lines = fetch(BOB, "INBOX", uid, "(BODY.PEEK[TEXT])");
+        assertTrue(lines.getFirst().endsWith("BODY[TEXT] {22}"), lines::toString);
     }
 
     /**

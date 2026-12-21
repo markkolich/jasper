@@ -6,7 +6,7 @@ This file provides guidance to Claude Code when working with this repository.
 
 Jasper: a self-hosted IMAP server for home experimentation. Uses Apache JAMES 3.9.1 *libraries*
 (not the JAMES server distribution), wired by hand instead of with Guice, and runs inside
-Jetty 12 (EE11) + Curacao 8.1.0.
+Jetty 12 (EE11) + Curacao 9.0.0.
 Java 25 (to build and to run), single fat JAR, with a Vue 3 + Vite front end built into it.
 
 ## Build & Run Commands
@@ -74,11 +74,12 @@ the pages load from it with hot module replacement.
     `X-Jasper-Delivered: by <hello-name> (Jasper <version>, build <hash>); <date>` trace header
     (it needs `ImapConfig` for the hello name). The version string is `JasperVersion.describe()`; SMTP's
     `Received:` header carries it too (`SmtpSubmissionServer.getSoftwareName`), but not the SMTP
-    greeting, which anyone can read before logging in.
+    greeting, which anyone can read before logging in. `deliver` also converts bare LF and CR
+    line endings to CRLF (`util/LineEndings`), since IMAP hands clients a message exactly as stored.
   - `/api/v1/admin/**`, for Remote Manager, behind an administrator's username and password
-    (HTTP Basic, below): `Dashboard` (GET, one route per page, serving that page's
-    `components/views/View` record, built by `components/views/Views` with sizes and times
-    already formatted; `users` also lists the agents, and each user's `address`, the username or
+    (HTTP Basic, below): `Dashboard` (GET, one route per page, serving that page's record from
+    `components/views` (`ServerView`, `UsersView`, `UserView`, `DiagnosticsView`,
+    `ConfigurationView`), built by `components/views/Views` with sizes and times already formatted; `users` also lists the agents, and each user's `address`, the username or
     the username at `AgentRegistry.homeDomain`; `config` is `components/config/ConfigSummary`,
     every setting with where its value came from, and never a secret (the TLS password only as
     set, users only by name); `diagnostics` adds JVM internals and every metric
@@ -89,14 +90,26 @@ the pages load from it with hot module replacement.
     `UserAccountManager.clearAllMail`, which flags and expunges so quotas and clients follow).
   JSON request bodies are bound by a `@Mapper` per request type (`mappers/request/api`), which
   never hands a controller a null body. A username in an admin path arrives percent-encoded:
-  `util/PathSegments.decode`. Everything a controller throws is rendered as a JSON error by
-  `mappers/response/exceptions/ExceptionResponseMapper`.
+  `util/PathSegments.decode`. API responses are records implementing
+  `entities/api/response/ApiResponse`, plain data with no status or headers. A route returns one
+  as is for a 200 (`mappers/response/api/ApiResponseMapper`), or wraps it in Curacao's
+  `ResponseEntity` for another success status, such as a 201
+  (`ResponseEntity.status(SC_CREATED).body(...)`, rendered by `ResponseEntityMapper`), and then
+  declares `ResponseEntity<T>` as its return type so the data can't be returned unwrapped; only
+  errors are thrown. Everything a controller throws is rendered as a JSON error by
+  `mappers/response/exceptions/ExceptionResponseMapper`, which overrides `render` to build the
+  error body and sends it with `renderJson`. All three extend curacao-jackson's
+  `AbstractJacksonReturnTypeMapper`, given the `ObjectMapper` from
+  `components/JasperJacksonObjectMapper`. A mapper that throws leaves an empty 200, so none may
+  throw while rendering.
 - Remote Manager's page (`controllers/Index`) and the admin API are behind HTTP Basic
-  authentication: each of those routes lists
-  `filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class}` (`filters/`). The
+  authentication: their controllers extend `controllers/AbstractAdminController`, whose
+  `@Controller(filters = AdminApiAuthenticationFilter.class)` (`filters/`) Curacao adds to every
+  route below it, after `AllowedHostFilter` from `controllers/AbstractController`. The
   filter runs before Curacao maps the route's arguments (so no request body is read for someone
   not logged in) and either lets an administrator through or throws `ApiUnauthorizedException`, a
-  JSON 401, having added a `WWW-Authenticate` challenge (which is what makes a browser prompt).
+  JSON 401 carrying a `WWW-Authenticate` challenge in its headers (which is what makes a browser
+  prompt); the filter never writes to the response.
   The page and the API share one realm, so a browser let in to the page sends the same login with
   the page's API requests. The filter leaves the administrator on the `CuracaoContext`
   (`ADMIN_PROPERTY`), and a route that needs them takes an `@Admin final User admin` argument
@@ -107,9 +120,9 @@ the pages load from it with hot module replacement.
   header on every request: an enabled admin, with that password. A bcrypt check takes about
   200 ms, so it remembers a login that passed (a keyed digest of the username and password, next
   to the password hash they matched) and compares later requests with that, for as long as the
-  user's hash is still that one. A new admin route must list the filter: nothing else guards it
-  (`AdminApiAuthenticationFilterTest.everyAdministratorsRouteListsTheFilterTest` finds the routes
-  by reflection and fails for one that doesn't, and
+  user's hash is still that one. A new admin route must be in a controller that extends
+  `AbstractAdminController`: nothing else guards it (`controllers/ControllersTest` fails for a
+  route under `/admin/`, or one taking `@Admin`, in any other controller, and
   `AdminApiLoginEndToEndTest.everyRouteUnderAdminIsBehindTheLoginTest` asks each without a login).
 - **Front end** ("Remote Manager"): `controllers/Index` renders `templates/index.ftl` (FreeMarker,
   through `JasperFreeMarkerContent.newHtmlBuilder`, the one use of curacao-freemarker left) for
@@ -134,7 +147,7 @@ the pages load from it with hot module replacement.
   `npm ci` needs `package-lock.json` committed. Only `static/` and `templates/` go into the jar
   (`copy-resources` in the POM), never the sources, `node` or `node_modules`.
 - `components/profile/MobileConfig` generates a user's Apple configuration profile as XML;
-  `Profiles` serves it as a `MobileConfigEntity`, on the open API and again under
+  `Profiles` serves it as a `MobileConfigEntity` on the open API, and `AdminProfiles` again under
   `/api/v1/admin` (the route Remote Manager links to, so a proxy needn't pass the open API). It
   names the server by `jasper.imap.hello-name`, and carries the server's certificate when
   `components/profile/ServerCertificate` finds a self-signed one in the configured chain.
@@ -154,18 +167,18 @@ the pages load from it with hot module replacement.
   with `util/Usernames.parse`: `Username.of` throws for names such as `a@b@c`.
 - App routes must not collide with username routes: the create page is `/new-user`,
   not `/users/new` (a user could be named "new").
-- Every `@Route` lists `AllowedHostFilter` (`filters/`), first, which refuses with a 403
+- Every controller extends `controllers/AbstractController`, whose `@Controller` gives every
+  route `AllowedHostFilter` (`filters/`), first, which refuses with a 403
   a request whose `Host` (without the port, lower case) isn't in `jasper.http.allowed-hosts`
   (`components/http/HttpConfig`): that is what stops DNS rebinding, a page pointing a name of its
-  own at Jasper's localhost port. Curacao's `@Controller` can't set filters for a whole class, so
-  a new route must list it; `AllowedHostFilterTest.everyRouteChecksTheHostTest` finds the routes
-  by reflection and fails for one that doesn't. The filters live outside `controllers/` and
-  `components/` because kolich-build-config's import control bars those from importing
-  `curacao.mappers`. The JDK's HTTP client won't send a `Host` of a test's choosing, so
+  own at Jasper's localhost port. Curacao runs the filters of each `@Controller` up a route's
+  class hierarchy, so a new controller must extend `AbstractController` (or
+  `AbstractAdminController`); `controllers/ControllersTest` fails for one that doesn't. The JDK's HTTP client won't send a `Host` of a test's choosing, so
   `JasperEndToEndTest.requestToAnotherHostIsRefusedTest` writes its request on a socket.
 - No CSRF tokens or security headers by design; a reverse proxy in front provides headers.
-  Instead, every POST route checks its `Content-Type` (`AbstractApiController.requireJson` /
-  `requireContentType`): a page on another site can only post forms and plain text without the
+  Instead, every POST route checks its `Content-Type` with a route filter
+  (`filters = JsonContentTypeFilter.class` or `Rfc822ContentTypeFilter.class` on its `@Route`,
+  a 415 otherwise): a page on another site can only post forms and plain text without the
   browser asking first, and PUT and DELETE are always asked about. A browser sends an
   administrator's login with a request another site makes, so on the admin API this check is
   all that stops such a request. A new POST route needs the check; a new state-changing route should not be a GET. `POST /api/v1/tls/reload` is the one
@@ -185,11 +198,14 @@ the pages load from it with hot module replacement.
 - The SMTP size limit is enforced by JAMES's `MailSizeEsmtpExtension`, which is registered
   before our hooks and answers 552; `LocalDeliveryHook` also declines a message JAMES marked
   failed, so a truncated one can never be delivered if that order changed.
+- A route that isn't `void` must never return null: Curacao neither renders nor completes it, so
+  the request hangs until the async timeout. Only a `void` route writes its own response.
 - Curacao injects through the one constructor annotated `@Injectable`; a component without one
   needs a public no-argument constructor, or startup fails (as it does for two `@Injectable`s).
 - Curacao picks the most specific of an app's `@Mapper`s for a type, and an app's mapper always
-  beats Curacao's built-in ones. There is one `ExceptionResponseMapper` for `Exception` that
-  special-cases `ApiException`.
+  beats Curacao's built-in ones. There is one `ExceptionResponseMapper` for `Exception`; it sends a
+  `CuracaoException.WithStatus` (every `ApiException`) with that exception's own status and headers
+  (`toResponseEntity()`).
 - Curacao reads its configuration, and scans the boot package, once per JVM, so tests that boot
   the stack with their own config need a fresh JVM per test class (surefire `reuseForks=false`).
 - Each JAMES listener needs a unique `jmxName` (it registers a JMX MBean under it).
@@ -200,6 +216,19 @@ the pages load from it with hot module replacement.
   accepts one sent anyway; `SubmissionAuthHook` is what refuses it. For `AUTH LOGIN`, and `AUTH
   PLAIN` without an initial response, JAMES prompts for and reads the password before the hook
   runs, so the refusal comes after a client that ignored the missing announcement has sent it.
+- Records are built with `new X(...)`; a static factory exists only where it does work the
+  constructor doesn't (`DeliveryResult.delivered`/`failed` take fewer arguments). The checks are
+  made once, in the record's compact constructor (`checkNotNull` for each reference component
+  that isn't `@Nullable`), so they run however it is built. A record never knows the type it is
+  built from (a `User`, JAMES's `MailboxMetaData`), so the caller does the mapping, into a final
+  local it then hands to a `ResponseEntity`. Checkstyle's eight-parameter limit doesn't apply to a
+  record's canonical constructor, so a long record is built with `new` too; only `ServerView`
+  (mostly strings) and `DeliverMessageRequest` (mostly null) have a nested `Builder`, used as
+  `new ServerView.Builder().setX(...)...build()` (never a static `builder()` method), because a
+  positional call to either is easy to get wrong. A forgotten setter for a primitive is 0 or false.
+  The request bodies Jackson binds (`entities/api/request/v1`) have no checks of their own,
+  because a failed check there would replace the controller's 400 with Jackson's; their
+  controller, or `MessageComposer`, validates them.
 - BouncyCastle (`bcprov`/`bcpkix`/`bcutil`) is pinned to one version in the pom; mixed
   versions break PEM key loading at runtime.
 - `MailboxManager.list(session)` returns *all* mailboxes in the store; use
@@ -218,3 +247,8 @@ line, public methods come before private ones, a method that can return null is 
 Javadoc is written in prose without `@param` or `@return` tags, streams collect into Guava's
 immutable collections, test method names end in `Test`, and every `.java` file carries the
 license header.
+
+One rule Checkstyle doesn't catch: in a builder chain, every setter and the `.build()` go on their
+own line, below the line that makes the builder, however short the chain is (library builders and
+tests too). It is for readability, so two short forms stay on one line: a bare `rows.build()` on a
+builder held in a local, and `ResponseEntity.status(SC_CREATED).body(created)`.

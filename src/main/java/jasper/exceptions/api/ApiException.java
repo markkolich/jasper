@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,6 +26,7 @@
 
 package jasper.exceptions.api;
 
+import com.google.common.collect.Multimap;
 import curacao.exceptions.CuracaoException;
 
 /**
@@ -33,6 +34,13 @@ import curacao.exceptions.CuracaoException;
  * Rendered as JSON by {@link jasper.mappers.response.exceptions.ExceptionResponseMapper}.
  */
 public class ApiException extends CuracaoException.WithStatus {
+
+    public ApiException(
+            final int status,
+            final Multimap<String, String> headers,
+            final String message) {
+        super(status, headers, message);
+    }
 
     public ApiException(
             final int status,
@@ -44,7 +52,7 @@ public class ApiException extends CuracaoException.WithStatus {
     public ApiException(
             final int status,
             final String message) {
-        this(status, message, null);
+        super(status, message);
     }
 
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -122,7 +122,8 @@ public final class UserAccountManager implements ComponentInitializable {
         mailboxManager_ = mailboxBackend.getMailboxManager();
         quotaManager_ = mailboxBackend.getQuotaManager();
         maxQuotaManager_ = mailboxBackend.getMaxQuotaManager();
-        pwHasher_ = new PasswordHasher.Builder().build();
+        pwHasher_ = new PasswordHasher.Builder()
+                .build();
     }
 
     /**

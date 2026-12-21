@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -31,13 +31,11 @@ import curacao.annotations.Injectable;
 import curacao.annotations.Route;
 import curacao.annotations.parameters.Path;
 import curacao.annotations.parameters.RequestBody;
-import curacao.annotations.parameters.convenience.ContentType;
-import curacao.entities.CuracaoEntity;
+import curacao.entities.ResponseEntity;
 import jasper.annotations.Admin;
-import jasper.components.JasperJacksonObjectMapper;
 import jasper.components.agent.AgentRegistry;
 import jasper.components.users.UserAccountManager;
-import jasper.controllers.api.AbstractApiController;
+import jasper.controllers.AbstractAdminController;
 import jasper.entities.api.request.v1.CreateUserRequest;
 import jasper.entities.api.request.v1.SetQuotaRequest;
 import jasper.entities.api.request.v1.UpdateUserRequest;
@@ -46,8 +44,7 @@ import jasper.entities.delivery.DeliveryResult;
 import jasper.entities.users.User;
 import jasper.exceptions.api.ApiException;
 import jasper.exceptions.users.AccountValidationException;
-import jasper.filters.AdminApiAuthenticationFilter;
-import jasper.filters.AllowedHostFilter;
+import jasper.filters.JsonContentTypeFilter;
 import jasper.util.PathSegments;
 
 import static curacao.annotations.Route.Method.DELETE;
@@ -70,40 +67,37 @@ import static curacao.core.servlet.HttpStatus.SC_CREATED;
  * </pre>
  */
 @Controller
-public final class Accounts extends AbstractApiController {
+public final class Accounts extends AbstractAdminController {
 
-    private static final String USER_ROUTE = "^/api/v1/admin/users/" + USERNAME_SEGMENT;
+    private static final String USER_ROUTE = "^/api/v1/admin/users/" + USERNAME_PATH;
 
     private final UserAccountManager userAccountManager_;
     private final AgentRegistry agentRegistry_;
 
     @Injectable
     public Accounts(
-            final JasperJacksonObjectMapper jasperJacksonObjectMapper,
             final UserAccountManager userAccountManager,
             final AgentRegistry agentRegistry) {
-        super(jasperJacksonObjectMapper);
         userAccountManager_ = userAccountManager;
         agentRegistry_ = agentRegistry;
     }
 
     @Route(value = "^/api/v1/admin/users$",
             methods = POST,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity create(
-            @ContentType final String contentType,
+            filters = JsonContentTypeFilter.class)
+    public ResponseEntity<AccountResponse> create(
             @RequestBody final CreateUserRequest account) throws Exception {
-        requireJson(contentType);
         final User user = userAccountManager_.createUser(account.username(), account.password(),
                 account.fullName(), account.admin());
 
-        return status(SC_CREATED, new AccountResponse(user.username()));
+        final AccountResponse created = new AccountResponse(user.username());
+
+        return ResponseEntity.status(SC_CREATED).body(created);
     }
 
     @Route(value = USER_ROUTE + "$",
-            methods = PUT,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity update(
+            methods = PUT)
+    public AccountResponse update(
             @Admin final User admin,
             @Path("username") final String encodedUsername,
             @RequestBody final UpdateUserRequest properties) {
@@ -115,42 +109,39 @@ public final class Accounts extends AbstractApiController {
         userAccountManager_.updateGeneral(admin.username(), username, properties.fullName(),
                 properties.enabled(), properties.admin());
 
-        return ok(new AccountResponse(username));
+        return new AccountResponse(username);
     }
 
     @Route(value = USER_ROUTE + "/quota$",
-            methods = PUT,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity setQuota(
+            methods = PUT)
+    public AccountResponse setQuota(
             @Path("username") final String encodedUsername,
             @RequestBody final SetQuotaRequest quota) throws Exception {
         final String username = PathSegments.decode(encodedUsername);
         userAccountManager_.setQuota(username, quota.storageMegabytes(), quota.messages());
 
-        return ok(new AccountResponse(username));
+        return new AccountResponse(username);
     }
 
     @Route(value = USER_ROUTE + "/sessions$",
-            methods = DELETE,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity disconnect(
+            methods = DELETE)
+    public AccountResponse disconnect(
             @Path("username") final String encodedUsername) {
         final String username = PathSegments.decode(encodedUsername);
         userAccountManager_.disconnect(username);
 
-        return ok(new AccountResponse(username));
+        return new AccountResponse(username);
     }
 
     @Route(value = USER_ROUTE + "$",
-            methods = DELETE,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity delete(
+            methods = DELETE)
+    public AccountResponse delete(
             @Admin final User admin,
             @Path("username") final String encodedUsername) throws Exception {
         final String username = PathSegments.decode(encodedUsername);
         userAccountManager_.deleteUser(admin.username(), username);
 
-        return ok(new AccountResponse(username));
+        return new AccountResponse(username);
     }
 
     /**
@@ -159,12 +150,10 @@ public final class Accounts extends AbstractApiController {
      */
     @Route(value = USER_ROUTE + "/test-message$",
             methods = POST,
-            filters = {AllowedHostFilter.class, AdminApiAuthenticationFilter.class})
-    public CuracaoEntity sendTestMessage(
+            filters = JsonContentTypeFilter.class)
+    public AccountResponse sendTestMessage(
             @Admin final User admin,
-            @ContentType final String contentType,
             @Path("username") final String encodedUsername) throws Exception {
-        requireJson(contentType);
         final User user = userAccountManager_.getUser(PathSegments.decode(encodedUsername));
         final DeliveryResult result = agentRegistry_.getJasperAgent().sendTestMessage(user,
                 admin.username());
@@ -173,7 +162,7 @@ public final class Accounts extends AbstractApiController {
                     + user.username() + ": " + result.error());
         }
 
-        return ok(new AccountResponse(user.username()));
+        return new AccountResponse(user.username());
     }
 
 }

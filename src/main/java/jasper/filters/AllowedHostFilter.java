@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -31,7 +31,7 @@ import com.google.common.net.HttpHeaders;
 import curacao.annotations.Injectable;
 import curacao.context.CuracaoContext;
 import curacao.core.servlet.HttpRequest;
-import curacao.mappers.request.filters.CuracaoRequestFilter;
+import curacao.filters.CuracaoRequestFilter;
 import jasper.components.http.HttpConfig;
 import jasper.exceptions.api.ApiForbiddenException;
 
@@ -43,8 +43,8 @@ import java.util.Set;
  * Lets a request through only if it was addressed to one of {@code jasper.http.allowed-hosts}
  * (its {@code Host}, any port): a 403 otherwise. Jasper listens on localhost, which a page in the
  * browser can still reach by a name of its own made to point there (DNS rebinding), and would then
- * read and call as its own site; its request still carries that name. Every route lists it:
- * {@code filters = AllowedHostFilter.class}.
+ * read and call as its own site; its request still carries that name. Every controller gets it
+ * from {@code AbstractController}.
  */
 public final class AllowedHostFilter implements CuracaoRequestFilter {
 

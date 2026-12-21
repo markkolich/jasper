@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -48,6 +48,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
+import static com.google.common.base.Preconditions.checkNotNull;
+
 /**
  * Says which administrator an admin API request is from, by the username and password in its
  * {@code Authorization} header (HTTP Basic). Only enabled users with {@code admin = true} pass.
@@ -92,6 +94,11 @@ public final class AdminAuthenticator {
     private record Verified(
             HashCode digest,
             String passwordHash) {
+
+        Verified {
+            checkNotNull(digest, "digest cannot be null.");
+            checkNotNull(passwordHash, "passwordHash cannot be null.");
+        }
 
     }
 

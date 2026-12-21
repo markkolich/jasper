@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -31,6 +31,8 @@ import org.apache.james.core.Username;
 import javax.annotation.Nullable;
 import java.time.Instant;
 
+import static com.google.common.base.Preconditions.checkNotNull;
+
 /**
  * A mail user account, held in memory by {@link jasper.components.users.InMemoryUserRepository}.
  * The password is a bcrypt hash, never plain text.
@@ -55,6 +57,10 @@ public record User(
      * whether it is named in configuration, a session, a URL or a login.
      */
     public User {
+        checkNotNull(username, "username cannot be null.");
+        checkNotNull(passwordHash, "passwordHash cannot be null.");
+        checkNotNull(createdAt, "createdAt cannot be null.");
+
         username = Username.of(username).asString();
     }
 

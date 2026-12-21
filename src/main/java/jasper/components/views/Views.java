@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -106,44 +106,45 @@ public final class Views {
         jasperMetrics_ = jasperMetrics;
     }
 
-    public View.Server server() {
+    public ServerView server() {
         final BuildVersion buildVersion = BuildVersion.getInstance();
         final RuntimeMXBean runtime = ManagementFactory.getRuntimeMXBean();
         final MemoryUsage heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
         final List<User> users = userAccountManager_.getUsers();
 
-        return new View.Server(
-                imapConfig_.getHelloName(),
-                buildVersion.getVersion(),
-                buildVersion.getBuildNumber(),
-                buildVersion.getTimestamp(),
-                Formatting.timestamp(Instant.ofEpochMilli(runtime.getStartTime())),
-                Formatting.duration(Duration.ofMillis(runtime.getUptime())),
-                toStrings(imapServer_.getListenAddresses()),
-                toStrings(imapServer_.getImapsListenAddresses()),
-                imapServer_.isStartTlsSupported(),
-                imapConfig_.isSslRequired(),
-                imapServer_.getConnectionCount(),
-                toStrings(smtpServer_.getListenAddresses()),
-                toStrings(smtpServer_.getSmtpsListenAddresses()),
-                smtpServer_.isStartTlsSupported(),
-                users.size(),
-                (int) users.stream().filter(User::admin).count(),
-                "In-memory (mail and user changes are lost on restart)",
-                System.getProperty("java.runtime.version", System.getProperty("java.version")),
-                String.format(Locale.US, "%s %s (%s)", System.getProperty("os.name"),
-                        System.getProperty("os.version"), System.getProperty("os.arch")),
-                Formatting.bytes(heap.getUsed()),
-                Formatting.bytes(heap.getMax()));
+        return new ServerView.Builder()
+                .setServerName(imapConfig_.getHelloName())
+                .setVersion(buildVersion.getVersion())
+                .setBuildNumber(buildVersion.getBuildNumber())
+                .setBuildTimestamp(buildVersion.getTimestamp())
+                .setStarted(Formatting.timestamp(Instant.ofEpochMilli(runtime.getStartTime())))
+                .setUptime(Formatting.duration(Duration.ofMillis(runtime.getUptime())))
+                .setImapListeners(toStrings(imapServer_.getListenAddresses()))
+                .setImapsListeners(toStrings(imapServer_.getImapsListenAddresses()))
+                .setStartTls(imapServer_.isStartTlsSupported())
+                .setRequireSsl(imapConfig_.isSslRequired())
+                .setConnections(imapServer_.getConnectionCount())
+                .setSmtpListeners(toStrings(smtpServer_.getListenAddresses()))
+                .setSmtpsListeners(toStrings(smtpServer_.getSmtpsListenAddresses()))
+                .setSmtpStartTls(smtpServer_.isStartTlsSupported())
+                .setUsers(users.size())
+                .setAdmins((int) users.stream().filter(User::admin).count())
+                .setMailboxBackend("In-memory (mail and user changes are lost on restart)")
+                .setJavaVersion(System.getProperty("java.runtime.version", System.getProperty("java.version")))
+                .setOperatingSystem(String.format(Locale.US, "%s %s (%s)", System.getProperty("os.name"),
+                        System.getProperty("os.version"), System.getProperty("os.arch")))
+                .setHeapUsed(Formatting.bytes(heap.getUsed()))
+                .setHeapMax(Formatting.bytes(heap.getMax()))
+                .build();
     }
 
-    public View.Users users() throws Exception {
+    public UsersView users() throws Exception {
         final String homeDomain = AgentRegistry.homeDomain(smtpConfig_, imapConfig_);
-        final ImmutableList.Builder<View.UserRow> rows = ImmutableList.builder();
+        final ImmutableList.Builder<UsersView.UserRow> rows = ImmutableList.builder();
         for (final User user : userAccountManager_.getUsers()) {
             final QuotaUsage quota = userAccountManager_.getQuotaUsage(user);
             final List<ConnectionDescription> connections = userAccountManager_.getConnections(user);
-            rows.add(new View.UserRow(
+            rows.add(new UsersView.UserRow(
                     user.username(),
                     user.fullName(),
                     user.toUsername().hasDomainPart() ? user.username() : user.username() + "@" + homeDomain,
@@ -156,10 +157,10 @@ public final class Views {
                     connections.size()));
         }
 
-        final List<View.AgentRow> agents = agentRegistry_.getAgents().stream()
-                .map(agent -> new View.AgentRow(agent.getName(), agent.getName() + "@" + homeDomain))
+        final List<UsersView.AgentRow> agents = agentRegistry_.getAgents().stream()
+                .map(agent -> new UsersView.AgentRow(agent.getName(), agent.getName() + "@" + homeDomain))
                 .collect(ImmutableList.toImmutableList());
-        return new View.Users(rows.build(), agents);
+        return new UsersView(rows.build(), agents);
     }
 
     /**
@@ -167,13 +168,13 @@ public final class Views {
      *
      * @throws jasper.exceptions.users.UserNotFoundException if there is no such user
      */
-    public View.User user(
+    public UserView user(
             final String username,
             final String viewer) throws Exception {
         final User user = userAccountManager_.getUser(username);
         final String name = user.username();
 
-        return new View.User(
+        return new UserView(
                 name,
                 user.fullName(),
                 user.enabled(),
@@ -188,8 +189,8 @@ public final class Views {
                         .collect(ImmutableList.toImmutableList()));
     }
 
-    public View.Diagnostics diagnostics() throws Exception {
-        return new View.Diagnostics(diagnosticsServer(), diagnosticsMail(), diagnosticsJvm(), metrics());
+    public DiagnosticsView diagnostics() throws Exception {
+        return new DiagnosticsView(diagnosticsServer(), diagnosticsMail(), diagnosticsJvm(), metrics());
     }
 
     private static List<String> toStrings(
@@ -200,12 +201,12 @@ public final class Views {
                 .collect(ImmutableList.toImmutableList());
     }
 
-    private static View.Quota toQuota(
+    private static UserView.Quota toQuota(
             final QuotaUsage quota) {
         final Long storageLimit = quota.storageLimitBytes();
         final Long messagesLimit = quota.messagesLimit();
 
-        return new View.Quota(
+        return new UserView.Quota(
                 Formatting.bytes(quota.storageUsedBytes()),
                 (storageLimit == null) ? UNLIMITED : Formatting.bytes(storageLimit),
                 percent(quota.storageUsedBytes(), storageLimit),
@@ -228,18 +229,18 @@ public final class Views {
         return (int) Math.min(100, used * 100 / limit);
     }
 
-    private static View.Session toSession(
+    private static UserView.Session toSession(
             final ConnectionDescription connection) {
         // The endpoint is the listener's JMX name; see JamesImapServer.
         final String listener = connection.endpoint().endsWith("-ssl") ? "IMAPS (implicit TLS)" : "IMAP";
-        return new View.Session(
+        return new UserView.Session(
                 connection.remoteAddress().orElse("unknown"),
                 listener,
                 Formatting.timestamp(connection.connectionDate().orElse(null)),
                 connection.isEncrypted());
     }
 
-    private List<View.Row> diagnosticsServer() {
+    private List<DiagnosticsView.Row> diagnosticsServer() {
         final BuildVersion build = BuildVersion.getInstance();
         final String agents = agentRegistry_.getAgents().stream()
                 .map(agent -> agent.getName() + "@")
@@ -254,18 +255,18 @@ public final class Views {
         }
 
         return ImmutableList.of(
-                new View.Row("Version", build.getVersion() + " (build " + build.getBuildNumber() + ", built "
+                new DiagnosticsView.Row("Version", build.getVersion() + " (build " + build.getBuildNumber() + ", built "
                         + build.getTimestamp() + ")"),
-                new View.Row("Server name", imapConfig_.getHelloName()),
-                new View.Row("Local domains", String.join(", ", smtpConfig_.getLocalDomains())),
-                new View.Row("Mail agents", agents.isEmpty() ? "None" : agents + " at each local domain"),
-                new View.Row("TLS", tls),
-                new View.Row("Config file", System.getProperty("config.file", "None (built-in defaults)")),
-                new View.Row("Working directory", System.getProperty("user.dir")),
-                new View.Row("Process", String.valueOf(ProcessHandle.current().pid())));
+                new DiagnosticsView.Row("Server name", imapConfig_.getHelloName()),
+                new DiagnosticsView.Row("Local domains", String.join(", ", smtpConfig_.getLocalDomains())),
+                new DiagnosticsView.Row("Mail agents", agents.isEmpty() ? "None" : agents + " at each local domain"),
+                new DiagnosticsView.Row("TLS", tls),
+                new DiagnosticsView.Row("Config file", System.getProperty("config.file", "None (built-in defaults)")),
+                new DiagnosticsView.Row("Working directory", System.getProperty("user.dir")),
+                new DiagnosticsView.Row("Process", String.valueOf(ProcessHandle.current().pid())));
     }
 
-    private List<View.Row> diagnosticsMail() throws Exception {
+    private List<DiagnosticsView.Row> diagnosticsMail() throws Exception {
         final List<User> users = userAccountManager_.getUsers();
         long mailboxes = 0L;
         long messages = 0L;
@@ -281,16 +282,16 @@ public final class Views {
         final long disabled = users.stream().filter(user -> !user.enabled()).count();
 
         return ImmutableList.of(
-                new View.Row("Users", Formatting.count(users.size())
+                new DiagnosticsView.Row("Users", Formatting.count(users.size())
                         + " (" + Formatting.plural(admins, "administrator")
                         + ", " + Formatting.count(disabled) + " disabled)"),
-                new View.Row("Mailboxes", Formatting.count(mailboxes)),
-                new View.Row("Messages", Formatting.count(messages)),
-                new View.Row("Storage", Formatting.bytes(bytes)),
-                new View.Row("IMAP connections", Formatting.count(imapServer_.getConnectionCount())));
+                new DiagnosticsView.Row("Mailboxes", Formatting.count(mailboxes)),
+                new DiagnosticsView.Row("Messages", Formatting.count(messages)),
+                new DiagnosticsView.Row("Storage", Formatting.bytes(bytes)),
+                new DiagnosticsView.Row("IMAP connections", Formatting.count(imapServer_.getConnectionCount())));
     }
 
-    private static List<View.Row> diagnosticsJvm() {
+    private static List<DiagnosticsView.Row> diagnosticsJvm() {
         final RuntimeMXBean runtime = ManagementFactory.getRuntimeMXBean();
         final MemoryMXBean memory = ManagementFactory.getMemoryMXBean();
         final MemoryUsage heap = memory.getHeapMemoryUsage();
@@ -299,29 +300,31 @@ public final class Views {
         final ClassLoadingMXBean classes = ManagementFactory.getClassLoadingMXBean();
         final double load = ManagementFactory.getOperatingSystemMXBean().getSystemLoadAverage();
 
-        final ImmutableList.Builder<View.Row> rows = ImmutableList.builder();
-        rows.add(new View.Row("Java", System.getProperty("java.runtime.version", System.getProperty("java.version"))
+        final ImmutableList.Builder<DiagnosticsView.Row> rows = ImmutableList.builder();
+        rows.add(new DiagnosticsView.Row("Java",
+                System.getProperty("java.runtime.version", System.getProperty("java.version"))
                 + " (" + System.getProperty("java.vendor") + ", " + System.getProperty("java.vm.name") + ")"));
-        rows.add(new View.Row("Arguments", runtime.getInputArguments().isEmpty()
+        rows.add(new DiagnosticsView.Row("Arguments", runtime.getInputArguments().isEmpty()
                 ? "None" : String.join(" ", runtime.getInputArguments())));
-        rows.add(new View.Row("CPUs", Runtime.getRuntime().availableProcessors()
+        rows.add(new DiagnosticsView.Row("CPUs", Runtime.getRuntime().availableProcessors()
                 + ((load < 0) ? "" : String.format(Locale.US, ", load average %.2f", load))));
-        rows.add(new View.Row("Heap", Formatting.bytes(heap.getUsed()) + " used, "
+        rows.add(new DiagnosticsView.Row("Heap", Formatting.bytes(heap.getUsed()) + " used, "
                 + Formatting.bytes(heap.getCommitted()) + " committed, " + Formatting.bytes(heap.getMax()) + " max"));
-        rows.add(new View.Row("Non-heap", Formatting.bytes(nonHeap.getUsed()) + " used"));
+        rows.add(new DiagnosticsView.Row("Non-heap", Formatting.bytes(nonHeap.getUsed()) + " used"));
         for (final BufferPoolMXBean pool : ManagementFactory.getPlatformMXBeans(BufferPoolMXBean.class)) {
-            rows.add(new View.Row("Buffers, " + pool.getName(), Formatting.count(pool.getCount()) + " using "
+            rows.add(new DiagnosticsView.Row("Buffers, " + pool.getName(), Formatting.count(pool.getCount()) + " using "
                     + Formatting.bytes(pool.getMemoryUsed())));
         }
 
-        rows.add(new View.Row("Threads", Formatting.count(threads.getThreadCount())
+        rows.add(new DiagnosticsView.Row("Threads", Formatting.count(threads.getThreadCount())
                 + " (" + Formatting.count(threads.getDaemonThreadCount()) + " daemon, peak "
                 + Formatting.count(threads.getPeakThreadCount()) + ")"));
-        rows.add(new View.Row("Classes", Formatting.count(classes.getLoadedClassCount()) + " loaded ("
+        rows.add(new DiagnosticsView.Row("Classes", Formatting.count(classes.getLoadedClassCount()) + " loaded ("
                 + Formatting.count(classes.getUnloadedClassCount()) + " unloaded)"));
         for (final GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
-            rows.add(new View.Row("Garbage collector, " + gc.getName(), Formatting.count(gc.getCollectionCount())
-                    + " collections, " + Formatting.count(gc.getCollectionTime()) + " ms in all"));
+            rows.add(new DiagnosticsView.Row("Garbage collector, " + gc.getName(),
+                    Formatting.count(gc.getCollectionCount()) + " collections, "
+                    + Formatting.count(gc.getCollectionTime()) + " ms in all"));
         }
 
         return rows.build();
@@ -330,9 +333,9 @@ public final class Views {
     /**
      * Every metric in the registry, by name.
      */
-    private List<View.Metric> metrics() {
+    private List<DiagnosticsView.Metric> metrics() {
         final MetricRegistry registry = jasperMetrics_.getRegistry();
-        final ImmutableList.Builder<View.Metric> metrics = ImmutableList.builder();
+        final ImmutableList.Builder<DiagnosticsView.Metric> metrics = ImmutableList.builder();
         for (final String name : registry.getNames()) {
             final Metric metric = registry.getMetrics().get(name);
             if (metric != null) {
@@ -343,29 +346,29 @@ public final class Views {
         return metrics.build();
     }
 
-    private static View.Metric toMetric(
+    private static DiagnosticsView.Metric toMetric(
             final String name,
             final Metric metric) {
         if (metric instanceof Timer timer) {
             final Snapshot snapshot = timer.getSnapshot();
-            return new View.Metric(name, "timer", timer.getCount(), "mean " + millis(snapshot.getMean())
+            return new DiagnosticsView.Metric(name, "timer", timer.getCount(), "mean " + millis(snapshot.getMean())
                     + ", 99% under " + millis(snapshot.get99thPercentile()) + ", slowest " + millis(snapshot.getMax()));
         } else if (metric instanceof Meter meter) {
-            return new View.Metric(name, "meter", meter.getCount(),
+            return new DiagnosticsView.Metric(name, "meter", meter.getCount(),
                     String.format(Locale.US, "%.2f a second over the last minute", meter.getOneMinuteRate()));
         } else if (metric instanceof Counter counter) {
-            return new View.Metric(name, "counter", counter.getCount(), "");
+            return new DiagnosticsView.Metric(name, "counter", counter.getCount(), "");
         } else if (metric instanceof Histogram histogram) {
             final Snapshot snapshot = histogram.getSnapshot();
-            return new View.Metric(name, "histogram", histogram.getCount(), String.format(Locale.US,
+            return new DiagnosticsView.Metric(name, "histogram", histogram.getCount(), String.format(Locale.US,
                     "mean %.1f, 99%% under %.1f, largest %d", snapshot.getMean(), snapshot.get99thPercentile(),
                     snapshot.getMax()));
         } else if (metric instanceof Gauge<?> gauge) {
-            return new View.Metric(name, "gauge", null, gaugeValue(gauge));
+            return new DiagnosticsView.Metric(name, "gauge", null, gaugeValue(gauge));
         }
 
         final Class<?> type = metric.getClass();
-        return new View.Metric(name, type.getSimpleName(), null, "");
+        return new DiagnosticsView.Metric(name, type.getSimpleName(), null, "");
     }
 
     private static String gaugeValue(

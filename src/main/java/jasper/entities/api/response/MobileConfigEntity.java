@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,16 +26,19 @@
 
 package jasper.entities.api.response;
 
+import com.google.common.collect.ImmutableListMultimap;
+import com.google.common.collect.Multimap;
+import com.google.common.net.HttpHeaders;
 import curacao.entities.CuracaoEntity;
 
+import javax.annotation.Nonnull;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-import static curacao.core.servlet.HttpStatus.SC_OK;
-
 /**
  * A {@code .mobileconfig} profile, served with the media type iOS and macOS recognize as a
- * configuration profile.
+ * configuration profile, and saved as {@code <name>.mobileconfig}, not as the URL's last segment
+ * ("mobileconfig").
  */
 public final class MobileConfigEntity implements CuracaoEntity {
 
@@ -49,9 +52,12 @@ public final class MobileConfigEntity implements CuracaoEntity {
     private static final String UNSAFE_FILE_NAME_CHARACTERS = "[^a-zA-Z0-9-_]+";
 
     private final byte[] body_;
+    private final String name_;
 
     public MobileConfigEntity(
+            final String name,
             final String xml) {
+        name_ = name;
         body_ = xml.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -64,14 +70,16 @@ public final class MobileConfigEntity implements CuracaoEntity {
         return "attachment; filename=\"" + name.replaceAll(UNSAFE_FILE_NAME_CHARACTERS, "_") + EXTENSION + "\"";
     }
 
-    @Override
-    public int getStatus() {
-        return SC_OK;
-    }
-
+    @Nonnull
     @Override
     public String getContentType() {
         return CONTENT_TYPE;
+    }
+
+    @Nonnull
+    @Override
+    public Multimap<String, String> getHeaders() {
+        return ImmutableListMultimap.of(HttpHeaders.CONTENT_DISPOSITION, contentDisposition(name_));
     }
 
     @Override

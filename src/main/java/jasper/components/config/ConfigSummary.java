@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -33,7 +33,7 @@ import com.typesafe.config.ConfigOrigin;
 import com.typesafe.config.ConfigValue;
 import curacao.annotations.Component;
 import curacao.annotations.Injectable;
-import jasper.components.views.View;
+import jasper.components.views.ConfigurationView;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -65,20 +65,20 @@ public final class ConfigSummary {
     private static final String USERNAME_PROP = "username";
 
     private final Config config_;
-    private final View.Configuration configuration_;
+    private final ConfigurationView configuration_;
 
     @Injectable
     public ConfigSummary(
             final JasperConfig jasperConfig) {
         config_ = jasperConfig.getJasperConfig();
         final boolean tls = config_.getBoolean("imap.tls.enabled");
-        configuration_ = new View.Configuration(ImmutableList.of(
-                new View.ConfigSection("Remote Manager and the HTTP API", ImmutableList.of(
+        configuration_ = new ConfigurationView(ImmutableList.of(
+                new ConfigurationView.Section("Remote Manager and the HTTP API", ImmutableList.of(
                         setting("http.allowed-hosts", "Answers requests addressed to",
                                 list(config_.getStringList("http.allowed-hosts"))),
                         setting("vite.dev-server", "Pages loaded from", devServer()),
                         setting("dev-mode", "Stack traces in error responses", onOff(config_.getBoolean("dev-mode"))))),
-                new View.ConfigSection("IMAP", ImmutableList.of(
+                new ConfigurationView.Section("IMAP", ImmutableList.of(
                         setting("imap.bind", "IMAP, with STARTTLS, on", list(config_.getStringList("imap.bind"))),
                         setting("imap.imaps-bind", "IMAPS, implicit TLS, on",
                                 tls ? list(config_.getStringList("imap.imaps-bind")) : WITHOUT_TLS),
@@ -90,28 +90,28 @@ public final class ConfigSummary {
                                 limit(config_.getInt("imap.connection-limit"))),
                         setting("imap.connection-limit-per-ip", "Connections from one address, at most",
                                 limit(config_.getInt("imap.connection-limit-per-ip"))))),
-                new View.ConfigSection("Mail submission (SMTP)", ImmutableList.of(
+                new ConfigurationView.Section("Mail submission (SMTP)", ImmutableList.of(
                         setting("smtp.bind", "SMTP, with STARTTLS, on", list(config_.getStringList("smtp.bind"))),
                         setting("smtp.smtps-bind", "SMTPS, implicit TLS, on",
                                 tls ? list(config_.getStringList("smtp.smtps-bind")) : WITHOUT_TLS),
                         setting("smtp.local-domains", "Mail delivered for",
                                 list(config_.getStringList("smtp.local-domains"))))),
-                new View.ConfigSection("TLS", ImmutableList.of(
+                new ConfigurationView.Section("TLS", ImmutableList.of(
                         setting("imap.tls.enabled", "TLS", onOff(tls)),
                         setting("imap.tls.keystore", "Keystore", optional("imap.tls.keystore")),
                         setting("imap.tls.keystore-type", "Keystore type", config_.getString("imap.tls.keystore-type")),
                         setting("imap.tls.certificates", "Certificate chain, PEM", optional("imap.tls.certificates")),
                         setting("imap.tls.private-key", "Private key, PEM", optional("imap.tls.private-key")),
                         setting("imap.tls.password", "Password", config_.hasPath("imap.tls.password") ? "set" : NONE))),
-                new View.ConfigSection("Mailboxes", ImmutableList.of(
+                new ConfigurationView.Section("Mailboxes", ImmutableList.of(
                         setting("mailboxes.defaults", "Folders every user gets",
                                 list(config_.getStringList("mailboxes.defaults"))),
                         setting("mailboxes.special-use", "Special-use folders", specialUse()))),
-                new View.ConfigSection("Users", ImmutableList.of(
+                new ConfigurationView.Section("Users", ImmutableList.of(
                         setting("users", "Accounts at startup", users())))));
     }
 
-    public View.Configuration getConfiguration() {
+    public ConfigurationView getConfiguration() {
         return configuration_;
     }
 
@@ -138,7 +138,7 @@ public final class ConfigSummary {
      * A setting, with where its value came from. A setting with no value at all (an optional one
      * left out) has nothing to come from, and counts as the default.
      */
-    private View.Setting setting(
+    private ConfigurationView.Setting setting(
             final String path,
             final String label,
             final String value) {
@@ -150,7 +150,7 @@ public final class ConfigSummary {
             source = DEFAULT;
         }
 
-        return new View.Setting(PREFIX + path, label, value, source);
+        return new ConfigurationView.Setting(PREFIX + path, label, value, source);
     }
 
     private String optional(

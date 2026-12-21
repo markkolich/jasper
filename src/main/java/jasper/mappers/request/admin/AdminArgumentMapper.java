@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -29,7 +29,7 @@ package jasper.mappers.request.admin;
 import curacao.annotations.Mapper;
 import curacao.context.CuracaoContext;
 import curacao.core.servlet.HttpRequest;
-import curacao.mappers.request.AbstractControllerArgumentMapper;
+import curacao.mappers.request.AbstractAnnotatedArgumentMapper;
 import jasper.annotations.Admin;
 import jasper.entities.users.User;
 import jasper.exceptions.api.ApiUnauthorizedException;
@@ -37,34 +37,33 @@ import jasper.filters.AdminApiAuthenticationFilter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.annotation.Nullable;
-import java.lang.annotation.Annotation;
+import javax.annotation.Nonnull;
 
 /**
  * A route's {@link Admin} {@link User} argument: the administrator
- * {@link AdminApiAuthenticationFilter} let in. A {@code User} without {@link Admin} is left alone
- * (null), so it is never given the administrator by mistake. A route that takes an {@link Admin}
- * without listing that filter has nobody to be given, and answers 401 instead of running.
+ * {@link AdminApiAuthenticationFilter} let in. Curacao asks it only for a {@code User} that
+ * carries {@link Admin}: one without is left null, so it is never given the administrator by
+ * mistake. A route that takes an {@link Admin} in a controller that doesn't run that filter (one
+ * that doesn't extend {@code AbstractAdminController}) has nobody to be given, and answers 401
+ * instead of running.
  */
 @Mapper
-public final class AdminArgumentMapper extends AbstractControllerArgumentMapper<User> {
+public final class AdminArgumentMapper extends AbstractAnnotatedArgumentMapper<Admin, User> {
 
     private static final Logger LOG = LoggerFactory.getLogger(AdminArgumentMapper.class);
 
-    @Nullable
     @Override
-    public User resolve(
-            @Nullable final Annotation annotation,
-            final CuracaoContext context) {
-        if (!(annotation instanceof Admin)) {
-            return null;
-        }
-
+    public User resolveWithAnnotation(
+            @Nonnull final Admin annotation,
+            @Nonnull final CuracaoContext context) {
         final User admin = context.getProperty(AdminApiAuthenticationFilter.ADMIN_PROPERTY);
         if (admin == null) {
             final HttpRequest request = context.getRequest();
-            LOG.warn("Route for {} {} takes an @Admin argument but doesn't list {}: answering 401.",
-                    request.getMethod(), request.getRequestURI(), AdminApiAuthenticationFilter.class.getSimpleName());
+            LOG.warn("Route for {} {} takes an @{} argument but doesn't run {}: answering 401.",
+                    request.getMethod(),
+                    request.getRequestURI(),
+                    Admin.class.getSimpleName(),
+                    AdminApiAuthenticationFilter.class.getSimpleName());
             throw new ApiUnauthorizedException("Unauthorized");
         }
 

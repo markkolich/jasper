@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -33,6 +33,8 @@ import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.UUID;
+
+import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
  * Generates an Apple configuration profile ({@code .mobileconfig}) that sets one user's account
@@ -70,6 +72,13 @@ public record MobileConfig(
      * XML doesn't allow becomes U+FFFD, so the profile stays one a device can read.
      */
     private static final Escaper XML = XmlEscapers.xmlContentEscaper();
+
+    public MobileConfig {
+        checkNotNull(host, "host cannot be null.");
+        checkNotNull(username, "username cannot be null.");
+        checkNotNull(accountName, "accountName cannot be null.");
+        checkNotNull(emailAddress, "emailAddress cannot be null.");
+    }
 
     public String toXml() {
         // Stable UUIDs, so installing a regenerated profile replaces the old one.

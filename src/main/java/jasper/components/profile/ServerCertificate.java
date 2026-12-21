@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -48,6 +48,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static com.google.common.base.Preconditions.checkNotNull;
+
 /**
  * The certificate a device has to be told to trust before it will talk TLS to this server: the
  * self-signed one in the configured chain, if there is one. That is the authority's certificate
@@ -77,6 +79,12 @@ public final class ServerCertificate {
             FileTime modified,
             long size,
             Optional<byte[]> certificate) {
+
+        Cached {
+            checkNotNull(file, "file cannot be null.");
+            checkNotNull(modified, "modified cannot be null.");
+            checkNotNull(certificate, "certificate cannot be null.");
+        }
 
     }
 

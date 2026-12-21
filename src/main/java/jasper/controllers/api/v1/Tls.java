@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -29,15 +29,12 @@ package jasper.controllers.api.v1;
 import curacao.annotations.Controller;
 import curacao.annotations.Injectable;
 import curacao.annotations.Route;
-import jasper.components.JasperJacksonObjectMapper;
 import jasper.components.imap.ImapConfig;
 import jasper.components.imap.JamesImapServer;
 import jasper.components.smtp.JamesSmtpServer;
-import jasper.controllers.api.AbstractApiController;
-import jasper.entities.api.response.ApiResponseEntity;
+import jasper.controllers.AbstractController;
 import jasper.entities.api.response.v1.TlsReloadResponse;
 import jasper.exceptions.api.ApiException;
-import jasper.filters.AllowedHostFilter;
 
 import static curacao.annotations.Route.Method.POST;
 import static curacao.core.servlet.HttpStatus.SC_CONFLICT;
@@ -51,7 +48,7 @@ import static curacao.core.servlet.HttpStatus.SC_CONFLICT;
  * </pre>
  */
 @Controller
-public final class Tls extends AbstractApiController {
+public final class Tls extends AbstractController {
 
     private final ImapConfig imapConfig_;
     private final JamesImapServer imapServer_;
@@ -59,20 +56,17 @@ public final class Tls extends AbstractApiController {
 
     @Injectable
     public Tls(
-            final JasperJacksonObjectMapper jasperJacksonObjectMapper,
             final ImapConfig imapConfig,
             final JamesImapServer imapServer,
             final JamesSmtpServer smtpServer) {
-        super(jasperJacksonObjectMapper);
         imapConfig_ = imapConfig;
         imapServer_ = imapServer;
         smtpServer_ = smtpServer;
     }
 
     @Route(value = "^/api/v1/tls/reload$",
-            methods = POST,
-            filters = AllowedHostFilter.class)
-    public ApiResponseEntity<TlsReloadResponse> reload() throws Exception {
+            methods = POST)
+    public TlsReloadResponse reload() throws Exception {
         if (!imapConfig_.isTlsEnabled()) {
             throw new ApiException(SC_CONFLICT, "TLS is not enabled.");
         }
@@ -80,7 +74,7 @@ public final class Tls extends AbstractApiController {
         imapServer_.reloadTlsCertificates();
         smtpServer_.reloadTlsCertificates();
 
-        return ok(new TlsReloadResponse(true));
+        return new TlsReloadResponse(true);
     }
 
 }

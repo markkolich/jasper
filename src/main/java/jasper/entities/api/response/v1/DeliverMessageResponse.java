@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2026 Mark S. Kolich
+ * Copyright (c) 2027 Mark S. Kolich
  * https://mark.koli.ch
  *
  * Permission is hereby granted, free of charge, to any person
@@ -26,13 +26,25 @@
 
 package jasper.entities.api.response.v1;
 
+import jasper.entities.api.response.ApiResponse;
 import jasper.entities.delivery.DeliveryResult;
 
 import java.util.List;
 
+import static com.google.common.base.Preconditions.checkNotNull;
+
+/**
+ * A composed message, {@code size} bytes once written, and the outcome of delivering it to each
+ * target.
+ */
 public record DeliverMessageResponse(
         String messageId,
         long size,
-        List<DeliveryResult> deliveries) {
+        List<DeliveryResult> deliveries) implements ApiResponse {
+
+    public DeliverMessageResponse {
+        checkNotNull(messageId, "messageId cannot be null.");
+        checkNotNull(deliveries, "deliveries cannot be null.");
+    }
 
 }
