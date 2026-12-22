@@ -6,7 +6,7 @@ This file provides guidance to Claude Code when working with this repository.
 
 Jasper: a self-hosted IMAP server for home experimentation. Uses Apache JAMES 3.9.1 *libraries*
 (not the JAMES server distribution), wired by hand instead of with Guice, and runs inside
-Jetty 12 (EE11) + Curacao 9.0.0.
+Jetty 12 (EE11) + Curacao 9.1.0.
 Java 25 (to build and to run), single fat JAR, with a Vue 3 + Vite front end built into it.
 
 ## Build & Run Commands

@@ -724,6 +724,11 @@ Jasper stands on the [Apache JAMES](https://james.apache.org/) project: its IMAP
 handlers and its mailbox store do the real work here. Thank you to everyone who builds and
 maintains it.
 
-## License
+## Licensing
 
-MIT; see [LICENSE](LICENSE).
+Copyright (c) 2027 <a href="https://mark.koli.ch">Mark S. Kolich</a>.
+
+All code in this project is freely available for use and redistribution under the
+<a href="https://opensource.org/license/mit">MIT License</a>.
+
+See [LICENSE](LICENSE) for details.
